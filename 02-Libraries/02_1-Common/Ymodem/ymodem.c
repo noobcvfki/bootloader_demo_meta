@@ -25,20 +25,20 @@
   
 /* Includes ------------------------------------------------------------------*/
 #include "common.h"
-#include "stm32f4xx_flash.h"
-#include "Boot_Manager.h"
-#include "Flash.h"
-#include "w25qxx_Handler.h"
+// #include "stm32f4xx_flash.h"
+// #include "Boot_Manager.h"
+// #include "Flash.h"
+// #include "w25qxx_Handler.h"
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
 /* Private variables ---------------------------------------------------------*/
 uint8_t file_name[FILE_NAME_LENGTH];
-uint32_t FlashDestination = BackApplicationAddress; 
+uint32_t FlashDestination = 0x08008000;
 uint16_t PageSize = PAGE_SIZE;
 uint32_t EraseCounter = 0x0;
 uint32_t NbrOfPage = 0;
-FLASH_Status FLASHStatus = FLASH_COMPLETE;
+// FLASH_Status FLASHStatus = FLASH_COMPLETE;
 uint32_t RamSource;
 extern uint8_t tab_1024[1024];
 extern int32_t app_size;
@@ -150,7 +150,7 @@ int32_t Ymodem_Receive (uint8_t *buf)
   int32_t i, j, packet_length, session_done, file_done, packets_received, errors, session_begin, size = 0;
 
   /* Initialize FlashDestination variable */
-  FlashDestination = BackApplicationAddress;
+  // FlashDestination = BackApplicationAddress;
 
   for (session_done = 0, errors = 0, session_begin = 0; ;)//初始化变量，进入循环
   {
@@ -235,7 +235,7 @@ int32_t Ymodem_Receive (uint8_t *buf)
                 else
                 {
                  memcpy(buf_ptr, packet_data + PACKET_HEADER, packet_length);
-                 W25Q64_WriteData(buf_ptr,packet_length);
+                 // W25Q64_WriteData(buf_ptr,packet_length);
                 //  RamSource = (uint32_t)buf;
                 //  for (j = 0;(j < packet_length) && (FlashDestination <  BackApplicationAddress + size);j += 4)
                 //  {
@@ -287,7 +287,7 @@ int32_t Ymodem_Receive (uint8_t *buf)
       break;
     }
   }
-  W25Q64_WriteData_End();
+  // W25Q64_WriteData_End();
   return (int32_t)size;
 }
 

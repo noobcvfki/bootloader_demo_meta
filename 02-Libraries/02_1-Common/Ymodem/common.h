@@ -49,7 +49,7 @@ typedef  void (*pFunction)(void);
  #define FLASH_SIZE                        (0x100000) /* 1 MByte */
 
 //计算上传文件大小 
-#define FLASH_IMAGE_SIZE                   (uint32_t) (FLASH_SIZE - (ApplicationAddress - 0x08000000))
+#define FLASH_IMAGE_SIZE                   (uint32_t) (FLASH_SIZE - (0x08008000 - 0x08000000))
 
 #define IS_AF(c)  ((c >= 'A') && (c <= 'F'))
 #define IS_af(c)  ((c >= 'a') && (c <= 'f'))

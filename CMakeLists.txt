@@ -59,6 +59,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
 
         $<TARGET_OBJECTS:Common_Soft_IIC>
         $<TARGET_OBJECTS:Common_DWT_delay>
+        $<TARGET_OBJECTS:Common_Ymodem>
+
         $<TARGET_OBJECTS:ThirdParty_SFUD>
         $<TARGET_OBJECTS:ThirdParty_elog>
         $<TARGET_OBJECTS:ThirdParty_SEGGER>

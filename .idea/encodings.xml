@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/02-Libraries/02_1-Common/Ymodem/common.c" charset="GBK" />
+    <file url="file://$PROJECT_DIR$/user_softlib/soft_IIC/iic_hal.c" charset="GBK" />
+  </component>
+</project>

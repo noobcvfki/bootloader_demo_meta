@@ -56,7 +56,7 @@ uint8_t SPI1_ReadByte(uint8_t* pReadData,uint16_t DataSize, uint32_t timeout_ms)
 
 
 
-BSP_Flash_Instence_t W25Qx_Para;
+Flash_Instence_t W25Qx_Para;
 /**
   * @brief  Initializes the W25QXXXX interface.
   * @retval None
@@ -179,7 +179,7 @@ void W25Qx_Read_ID(uint16_t *ID)
   * @param  Para: W25Qx_Parameter
   * @retval NULL
   */
-uint8_t W25Qx_Get_Parameter(BSP_Flash_Instence_t *Para)
+uint8_t W25Qx_Get_Parameter(Flash_Instence_t *Para)
 {
 	uint16_t id;
 	uint32_t size;

@@ -1,43 +1,61 @@
-//
-// Created by capting on 2025/12/11.
-//
+/* Define to prevent recursive inclusion -------------------------------------*/
+#ifndef __W25QXX_H
+#define __W25QXX_H
 
-#ifndef BOOTLODER_DEMO_W24Q64XXX_DRIVER_H
-#define BOOTLODER_DEMO_W24Q64XXX_DRIVER_H
 
-/******************************** Includes *********************************/
-#include <stdint.h>
-//******************************** Includes *********************************//
-//---------------------------------------------------------------------------//
-//******************************** Includes *********************************//
-//---------------------------------------------------------------------------//
-//****************************** define enum ********************************//
-typedef enum
+/* Includes ------------------------------------------------------------------*/
+
+#include "stdint.h"
+#include "spi.h"
+
+#define SPI_SFUD_CS_PORT    GPIOA
+#define SPI_SFUD_CS_PIN     LL_GPIO_PIN_4
+
+#define W25Qx_OK            ((uint8_t)0x00)
+#define W25Qx_ERROR         ((uint8_t)0x01)
+#define W25Qx_BUSY          ((uint8_t)0x02)
+#define W25Qx_TIMEOUT				((uint8_t)0x03)
+
+typedef struct
 {
-    FLASH_OK             = 0,          //*操作执行成功
-    FLASH_ERROR          = 1,          //*无匹配场景的运行时错误
-    FLASH_ERRORTIMEOUT   = 2,          //*操作超时失败
-    FLASH_ERRORRESOURCE  = 3,          //*资源不可用
-    FLASH_ERRORPARAMETER = 4,          //*参数错误
-    FLASH_ERRORNOMEMORY  = 5,          //*内存不足
-    FLASH_ERRORISR       = 6,          //*不允许在ISR（中断服务程序）上下文使用
-    FLASH_RESERVED       = 0x7FFFFFFF, //*保留（预留）
-} flash_status_t;
-//****************************** define enum ********************************//
-//---------------------------------------------------------------------------//
-//******************************** macro ************************************//
-//******************************** macro ************************************//
-//---------------------------------------------------------------------------//
-//******************************* struct ************************************//
+	uint32_t FLASH_ID;
+	uint32_t FLASH_SIZE;
+	uint32_t SECTOR_COUNT;
+	uint32_t SECTOR_SIZE;
+	uint32_t SUBSECTOR_COUNT;
+	uint32_t SUBSECTOR_SIZE;
+	uint32_t PAGE_SIZE;
+}BSP_Flash_Instence_t;
 
 
+extern BSP_Flash_Instence_t W25Qx_Para;
 
-//******************************* struct ************************************//
-//---------------------------------------------------------------------------//
-//******************************* struct ************************************//
+uint8_t W25Qx_Init(void);
+static void	W25Qx_Reset(void);
+static uint8_t W25Qx_GetStatus(void);
+uint8_t W25Qx_WriteEnable(void);
+void W25Qx_Read_ID(uint16_t *ID);
+uint8_t W25Qx_Read(uint8_t* pData, uint32_t ReadAddr, uint32_t Size);
+uint8_t W25Qx_Write(uint8_t* pData, uint32_t WriteAddr, uint32_t Size);
+uint8_t W25Qx_Erase_Block(uint32_t Address);
+uint8_t W25Qx_Erase_Chip(void);
+
+uint8_t W25Qx_Get_Parameter(BSP_Flash_Instence_t *Para);
 
 
+__STATIC_INLINE void sfud_flash_cs_enable(void)
+{
+	LL_GPIO_ResetOutputPin(SPI_SFUD_CS_PORT, SPI_SFUD_CS_PIN);
+}
+
+__STATIC_INLINE void sfud_flash_cs_disable(void)
+{
+	LL_GPIO_SetOutputPin(SPI_SFUD_CS_PORT, SPI_SFUD_CS_PIN);
+}
+
+#define W25Qx_Enable() 			sfud_flash_cs_enable()
+#define W25Qx_Disable() 		sfud_flash_cs_disable()
 
 
+#endif /* __W25Qx_H */
 
-#endif //BOOTLODER_DEMO_W24Q64XXX_DRIVER_H

@@ -54,20 +54,6 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
         Core/Src/Bootloder.c
-        $<TARGET_OBJECTS:BSP_Driver_AT24C02>
-        $<TARGET_OBJECTS:BSP_Driver_W24Q64xxx>
-
-        $<TARGET_OBJECTS:Common_Soft_IIC>
-        $<TARGET_OBJECTS:Common_DWT_delay>
-        $<TARGET_OBJECTS:Common_Ymodem>
-
-        $<TARGET_OBJECTS:ThirdParty_SFUD>
-        $<TARGET_OBJECTS:ThirdParty_elog>
-        $<TARGET_OBJECTS:ThirdParty_SEGGER>
-
-        $<TARGET_OBJECTS:Adapter_EEPROM>
-        $<TARGET_OBJECTS:Adapter_Flash>
-        $<TARGET_OBJECTS:Adapter_Debug>
 )
 
 # Add include paths
@@ -99,6 +85,13 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         Adapter
 )
 
+include(cmake/User_CMake/Add_source.cmake)
+
+target_link_libraries(${CMAKE_PROJECT_NAME}
+        ${BSP_Source_Library}
+        ${Librarise_Source_Library}
+        ${Adapter_Source_Library}
+)
 
 # 1. 添加自定义命令生成hex文件
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD

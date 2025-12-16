@@ -242,7 +242,7 @@ flash_status_t W25Qx_Get_Parameter(BSP_Flash_Handle_t Flash_Handle)
     flash_status_t status;
     uint16_t id;
     uint32_t size;
-    Flash_Init_t *Para;
+    Flash_Parameter_t *Para;
 
     if (Flash_Handle == NULL || Flash_Handle->Flash_Init_Handle == NULL) {
         return FLASH_ERRORPARAMETER;

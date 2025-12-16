@@ -32,12 +32,12 @@ typedef struct
 	uint32_t SUBSECTOR_COUNT;
 	uint32_t SUBSECTOR_SIZE;
 	uint32_t PAGE_SIZE;
-}Flash_Init_t;
+}Flash_Parameter_t;
 
 typedef struct
 {
-	flash_status_t (*SPI_Write_Byte)(Flash_Init_t*,uint8_t*,uint16_t,uint32_t);
-	flash_status_t (*SPI_Read_Byte)(Flash_Init_t*,uint8_t*,uint16_t,uint32_t);
+	flash_status_t (*SPI_Write_Byte)(Flash_Parameter_t*,uint8_t*,uint16_t,uint32_t);
+	flash_status_t (*SPI_Read_Byte)(Flash_Parameter_t*,uint8_t*,uint16_t,uint32_t);
 	flash_status_t (*SPI_CS_Enable)(void);
 	flash_status_t (*SPI_CS_Disable)(void);
 }SPI_Input_API_t;
@@ -52,7 +52,7 @@ typedef struct
 
 typedef  SPI_Input_API_t* Flash_SPI_Handle_t;
 typedef Core_Input_API_t* Flash_Core_Handle_t;
-typedef Flash_Init_t* Flash_Init_Handle_t;
+typedef Flash_Parameter_t* Flash_Init_Handle_t;
 typedef struct BSP_Flash_Driver* BSP_Flash_Handle_t;
 
 struct BSP_Flash_Driver

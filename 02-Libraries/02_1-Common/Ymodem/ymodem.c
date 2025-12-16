@@ -383,19 +383,18 @@ void Ymodem_PreparePacket(uint8_t *SourceBuf, uint8_t *data, uint8_t pktNo, uint
   */
 uint16_t UpdateCRC16(uint16_t crcIn, uint8_t byte)
 {
- uint32_t crc = crcIn;
- uint32_t in = byte|0x100;
- do
- {
- crc <<= 1;
- in <<= 1;
- if(in&0x100)
- ++crc;
- if(crc&0x10000)
- crc ^= 0x1021;
- }
- while(!(in&0x10000));
- return crc&0xffffu;
+  uint32_t crc = crcIn;
+  uint32_t in = byte | 0x100;
+  do
+  {
+    crc <<= 1;
+    in <<= 1;
+    if (in & 0x100)
+      ++crc;
+    if (crc & 0x10000)
+      crc ^= 0x1021;
+  } while (!(in & 0x10000));
+  return crc & 0xffffu;
 }
 
 

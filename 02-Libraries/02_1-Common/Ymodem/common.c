@@ -236,6 +236,7 @@ uint8_t GetKey(void)
 *******************************************************************************/
 void SerialPutChar(uint8_t c)
 {
+    while (!LL_USART_IsActiveFlag_TXE(USART1));
     LL_USART_TransmitData8(USART1,c);
 }
 

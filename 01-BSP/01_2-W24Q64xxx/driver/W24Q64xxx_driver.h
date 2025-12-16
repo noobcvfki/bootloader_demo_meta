@@ -6,7 +6,6 @@
 /* Includes ------------------------------------------------------------------*/
 
 #include "stdint.h"
-#include "spi.h"
 
 
 
@@ -22,10 +21,7 @@ typedef enum
 	FLASH_RESERVED       = 0x7FFFFFFF, //*保留（预留）
 } flash_status_t;
 
-// #define W25Qx_OK            ((uint8_t)0x00)
-// #define W25Qx_ERROR         ((uint8_t)0x01)
-// #define W25Qx_BUSY          ((uint8_t)0x02)
-// #define W25Qx_TIMEOUT				((uint8_t)0x03)
+
 
 typedef struct
 {
@@ -82,18 +78,7 @@ flash_status_t W25Qx_Erase_Chip(BSP_Flash_Handle_t Flash_Handle);
 flash_status_t W25Qx_Get_Parameter(BSP_Flash_Handle_t Flash_Handle);
 
 
-// __STATIC_INLINE void sfud_flash_cs_enable(void)
-// {
-// 	LL_GPIO_ResetOutputPin(SPI_SFUD_CS_PORT, SPI_SFUD_CS_PIN);
-// }
-//
-// __STATIC_INLINE void sfud_flash_cs_disable(void)
-// {
-// 	LL_GPIO_SetOutputPin(SPI_SFUD_CS_PORT, SPI_SFUD_CS_PIN);
-// }
-//
-// #define W25Qx_Enable() 			sfud_flash_cs_enable()
-// #define W25Qx_Disable() 		sfud_flash_cs_disable()
+
 
 
 

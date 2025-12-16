@@ -85,13 +85,13 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         Adapter
 )
 
-include(cmake/User_CMake/Add_source.cmake)
+include(cmake/Add_source.cmake)
 
-target_link_libraries(${CMAKE_PROJECT_NAME}
-        ${BSP_Source_Library}
-        ${Librarise_Source_Library}
-        ${Adapter_Source_Library}
-)
+Link_Libraries_Source(BSP)
+Link_Libraries_Source(Libraries)
+Link_Libraries_Source(Adapter)
+
+
 
 # 1. 添加自定义命令生成hex文件
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD

@@ -88,6 +88,8 @@ flash_status_t W25Qx_Write (BSP_W24Q64xx_Handle_t Flash_Handle,uint8_t* pData,
 	                                         uint32_t WriteAddr, uint32_t Size);
 flash_status_t W25Qx_Erase_32KBlock
                            (BSP_W24Q64xx_Handle_t Flash_Handle,uint32_t Address);
+flash_status_t W25Qx_Erase_64KBlock(BSP_W24Q64xx_Handle_t Flash_Handle,
+															   uint32_t Address);
 flash_status_t W25Qx_Erase_Chip
                            (BSP_W24Q64xx_Handle_t Flash_Handle);
 flash_status_t W25Qx_Get_Parameter

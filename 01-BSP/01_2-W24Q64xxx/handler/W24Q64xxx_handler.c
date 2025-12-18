@@ -92,37 +92,47 @@ flash_status_t W25Q64JV_Handler_Init(
 {
     NULL_CHECK(Handler);
     NULL_CHECK(Flash_Handle);
-    NULL_CHECK(ExternalBuf);
     memset(Handler,0,sizeof(Flash_Handler_t));
     Handler->Flash_Handle = Flash_Handle;
     Handler->Mode = Mode;
     Handler->IsInit = 0;
     switch (Mode) {
+        //只读模式，参数：
+        //ExternalBuf缓冲区地址，，读取开始地址StartAddr，缓冲区大小buf_size
         case W25Q64JV_HANDLER_MODE_READ:
+            DEBUG_LOG("only read mod ");
             // 读模式：仅初始化读取地址（可选）
             Handler->Flash_ReadAddr = StartAddr;
             // 读模式可传入缓冲区（用于存储读取数据），也可省略
             Handler->Buf = ExternalBuf;
             Handler->Buf_Size = Buf_Size;
             break;
-
+            //只写模式，参数：
+            //ExternalBuf缓冲区地址，，写入开始地址StartAddr，缓冲区大小buf_size
         case W25Q64JV_HANDLER_MODE_WRITE:
+            DEBUG_LOG("only write mod ");
             // 写模式：强制校验缓冲区和阈值
-            if (Buf_Size == 0 || WriteThreshold == 0) {
+            if (ExternalBuf == NULL ||
+                Buf_Size == 0       ||
+                WriteThreshold == W25Q64JV_HANDLER_NOT_WRITE) {
+                ERROR_LOG("write mod but ng in PARAMETER");
                 return FLASH_ERRORPARAMETER;
             }
             if (Buf_Size < WriteThreshold) {
+                ERROR_LOG("write mod but Buf_Size is ng");
                 return FLASH_ERRORPARAMETER;  // 缓冲区需≥阈值
             }
             // 校验起始地址对齐
             if (((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_32KBIT) &&
                  (!W25Q64JV_Handler_Is32KAligned(StartAddr))))
             {
+                ERROR_LOG("32KBit write but start address is ng");
                 return FLASH_ERRORPARAMETER;
             }
             if ((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_64KBIT) &&
                 (!W25Q64JV_Handler_Is64KAligned(StartAddr)))
             {
+                ERROR_LOG("64KBit write but start address is ng");
                 return FLASH_ERRORPARAMETER;
             }
             // 初始化写模式参数
@@ -134,10 +144,14 @@ flash_status_t W25Q64JV_Handler_Init(
             break;
 
         case W25Q64JV_HANDLER_MODE_RW:
+            DEBUG_LOG("read and write mod ");
             // 读写模式：兼顾两者，缓冲区需满足写模式要求
-            if (ExternalBuf == NULL || Buf_Size == 0 || WriteThreshold == 0) {
+            if (ExternalBuf == NULL ||
+                Buf_Size == 0       ||
+                WriteThreshold == W25Q64JV_HANDLER_NOT_WRITE) {
+                ERROR_LOG("read and write but write parameter is ng");
                 return FLASH_ERRORPARAMETER;
-            }
+                }
             if (Buf_Size < WriteThreshold) {
                 return FLASH_ERRORPARAMETER;
             }
@@ -145,11 +159,13 @@ flash_status_t W25Q64JV_Handler_Init(
             if (((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_32KBIT) &&
                  (!W25Q64JV_Handler_Is32KAligned(StartAddr))))
             {
+                ERROR_LOG("read and write but start address is ng");
                 return FLASH_ERRORPARAMETER;
             }
             if ((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_64KBIT) &&
                 (!W25Q64JV_Handler_Is64KAligned(StartAddr)))
             {
+                ERROR_LOG("read and write but start address is ng");
                 return FLASH_ERRORPARAMETER;
             }
             Handler->Buf = ExternalBuf;
@@ -161,6 +177,7 @@ flash_status_t W25Q64JV_Handler_Init(
             break;
 
         default:
+            ERROR_LOG("not have mod");
             return FLASH_ERRORPARAMETER;
     }
 
@@ -173,7 +190,77 @@ flash_status_t W25Q64JV_Handler_BufWrite(
     Flash_Handle_t Handler,
     const uint8_t *pData,
     uint32_t Len
-);
+)
+{
+    NULL_CHECK(Handler);
+    NULL_CHECK(pData);
+    if (0 == Len)
+    {
+        ERROR_LOG("write but len is 0");
+        return FLASH_ERRORPARAMETER;
+    }
+    if (Handler->Mode == W25Q64JV_HANDLER_MODE_READ)
+    {
+        ERROR_LOG("read mod but want write");
+        return FLASH_ERRORPARAMETER;
+    }
+    uint32_t remaining = Len;
+    flash_status_t status = FLASH_OK;
+    while (remaining > 0)
+    {
+        // 计算缓冲区剩余空间
+        uint32_t buf_free = Handler->Buf_Size - Handler->Buf_CurrLen;
+        if (buf_free == 0 || buf_free > Handler->Buf_Size) {
+            ERROR_LOG("buf not have space");
+            return FLASH_ERRORNOMEMORY;  // 缓冲区已满，需先Flush
+        }
+        //如果剩余空间可以容纳需要搬运的数据
+        if (buf_free >= remaining)
+        {
+            memcpy(&Handler->Buf[Handler->Buf_CurrLen],
+                                          pData + (Len - remaining), remaining);
+            Handler->Buf_CurrLen += remaining;
+        }
+        else
+        {
+            memcpy(&Handler->Buf[Handler->Buf_CurrLen],
+                                          pData + (Len - remaining), buf_free);
+            Handler->Buf_CurrLen += buf_free;
+            remaining -= buf_free;
+        }
+        // 达到阈值，写入Flash
+        if (Handler->Buf_CurrLen >= Handler->WriteThreshold) {
+            // 擦除目标Block
+            status = (Handler->WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_32KBIT) ?
+                     W25Qx_Erase_32KBlock(Handler->Flash_Handle, Handler->Flash_WriteAddr) :
+                     W25Qx_Erase_64KBlock(Handler->Flash_Handle, Handler->Flash_WriteAddr);
+            if (status != FLASH_OK) return status;
+
+            // 逐页写入Flash
+            uint32_t write_len = Handler->WriteThreshold;
+            uint32_t write_addr = Handler->Flash_WriteAddr;
+            uint8_t *write_buf = Handler->Buf;
+
+            while (write_len > 0) {
+                uint32_t page_len = (write_len > W25Q64JV_PAGE_SIZE) ? W25Q64JV_PAGE_SIZE : write_len;
+                status = W25Qx_Write(&Handler->Flash_Handle, write_buf, write_addr, page_len);
+                if (status != FLASH_OK) return status;
+
+                write_addr += page_len;
+                write_buf += page_len;
+                write_len -= page_len;
+            }
+
+            // 更新状态
+            Handler->Flash_WriteAddr += Handler->WriteThreshold;
+            Handler->Buf_CurrLen -= Handler->WriteThreshold;  // 剩余未达阈值的数据保留
+            // 移动剩余数据到缓冲区起始位置
+            if (Handler->Buf_CurrLen > 0) {
+                memmove(Handler->Buf, &Handler->Buf[Handler->WriteThreshold], Handler->Buf_CurrLen);
+            }
+        }
+    }
+}
 
 // 收尾函数：刷新缓冲区剩余数据到 Flash（仅写模式有效）
 flash_status_t W25Q64JV_Handler_Flush(Flash_Handle_t *Handler);

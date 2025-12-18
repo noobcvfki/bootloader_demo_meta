@@ -21,8 +21,10 @@
 //******************************** Typedefs *********************************//
 // 写入阈值选择枚举
 typedef enum {
-    W25Q64JV_HANDLER_THRESHOLD_32KBIT = 0,  // 满32KBit（4KB）写入Flash
-    W25Q64JV_HANDLER_THRESHOLD_64KBIT      // 满64KBit（8KB）写入Flash
+    W25Q64JV_HANDLER_NOT_WRITE = 0,
+    W25Q64JV_HANDLER_THRESHOLD_32KBIT = 4096UL,  // 满32KBit（4KB）写入Flash
+    W25Q64JV_HANDLER_THRESHOLD_64KBIT = 8192UL      // 满64KBit（8KB）写入Flash
+
 } W25Q64JV_Handler_Threshold_t;
 
 // 读写模式枚举（区分场景，避免冗余参数）

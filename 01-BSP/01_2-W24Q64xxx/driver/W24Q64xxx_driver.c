@@ -718,6 +718,91 @@ flash_status_t W25Qx_Erase_32KBlock(BSP_W24Q64xx_Handle_t Flash_Handle,
 }
 
 /**
+ * @brief  擦除W25Qx Flash的64KB块
+ * @param  Flash_Handle: [输入] Flash操作句柄指针
+ * @param  Address: [输入] 要擦除的块地址（必须是64KB边界的倍数）
+ * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
+ */
+flash_status_t W25Qx_Erase_64KBlock(BSP_W24Q64xx_Handle_t Flash_Handle,
+                                                               uint32_t Address)
+{
+    flash_status_t status;
+    uint8_t cmd[4];  // 存储块擦除命令及地址
+    uint32_t tickstart;  // 用于计算超时的时间戳
+
+    // 输入参数检查
+    if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL ||
+        Flash_Handle->Core_Handle == NULL) {
+        return FLASH_ERRORNULL;  // 任意关键参数为空，返回空指针错误
+    }
+
+    // 检查时间获取函数是否可用
+    if (Flash_Handle->Core_Handle->Get_Tick == NULL) {
+        return FLASH_ERRORRESOURCE;  // 时间获取函数未初始化，返回资源错误
+    }
+
+    tickstart = Flash_Handle->Core_Handle->Get_Tick();  // 记录开始时间
+
+    // 2. 地址对齐检查（64KB=0x10000，地址必须是0x10000的整数倍）
+    if ((Address & 0xFFFF) != 0) {  // 检查地址是否为64KB边界的倍数
+        return FLASH_ERRORPARAMETER;  // 地址未对齐，返回参数错误
+    }
+
+    /* 配置64KB块擦除命令及地址 */
+    cmd[0] = W25Q64JV_CMD_BLOCK64_ERASE;      // 32KB块擦除命令
+    cmd[1] = (uint8_t)(Address >> 16);       // 地址高字节（A23-A16）
+    cmd[2] = (uint8_t)(Address >> 8);        // 地址中字节（A15-A8）
+    cmd[3] = (uint8_t)(Address);             // 地址低字节（A7-A0）
+
+    /* 使能写操作 - 必须在擦除操作前调用 */
+    status = W25Qx_WriteEnable(Flash_Handle);
+    if (status != FLASH_OK) {
+        return status;  // 写使能失败，返回错误状态
+    }
+
+    /* 使能片选信号 */
+    if (Flash_Handle->SPI_Handle->SPI_CS_Enable != NULL) {
+        Flash_Handle->SPI_Handle->SPI_CS_Enable();  // 拉低CS引脚，选中设备
+    }
+
+    /* 发送64KB块擦除命令及地址 */
+    if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle, cmd, 4, 1000);
+        if (status != FLASH_OK) {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();  // 发送失败，先禁用片选
+            return status;  // 返回错误状态
+        }
+    } else {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();  // 资源未初始化，先禁用片选
+        return FLASH_ERRORRESOURCE;  // 返回资源错误
+    }
+
+    /* 禁用片选信号 */
+    if (Flash_Handle->SPI_Handle->SPI_CS_Disable != NULL) {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();  // 拉高CS引脚，取消选中设备
+    }
+
+    /* 等待擦除完成 - 检查BUSY位是否清零 */
+    while (1) {
+        uint8_t sr1_val = 0;  // 存储状态寄存器1的值
+        status = W25Qx_GetStatusReg1(Flash_Handle, &sr1_val);
+        if (status != FLASH_OK) return status;  // 读取状态失败，返回错误
+        if (!(sr1_val & W25Q64JV_SR1_BUSY_BIT)) {  /* BUSY位为0，擦除完成 */
+            break;  // 擦除完成，退出等待循环
+        }
+
+        /* 检查超时 - 使用更大的超时时间，因为块擦除耗时较长 */
+        if ((Flash_Handle->Core_Handle->Get_Tick() - tickstart) >
+                                                W25Q64JV_TIME_BLOCK64_ERASE*2) {
+            return FLASH_ERRORTIMEOUT;  // 超时，返回超时错误
+        }
+    }
+
+    return FLASH_OK;  // 64KB块擦除成功
+}
+
+/**
  * @brief  擦除整个W25Qx Flash芯片
  * @note   此函数耗时很长，需要耐心等待
  * @param  Flash_Handle: [输入] Flash操作句柄指针

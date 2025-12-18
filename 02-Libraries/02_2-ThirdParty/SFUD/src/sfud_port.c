@@ -35,7 +35,7 @@
 #define SPI_SFUD_CS_PORT    GPIOA
 #define SPI_SFUD_CS_PIN     LL_GPIO_PIN_4
 
-// static char log_buf[256];
+static char log_buf[256];
 
 void sfud_log_debug(const char *file, const long line, const char *format, ...);
 
@@ -150,15 +150,15 @@ sfud_err sfud_spi_port_init(sfud_flash *flash) {
  * @param ... args
  */
 void sfud_log_debug(const char *file, const long line, const char *format, ...) {
-    // va_list args;
-    //
-    // /* args point to the first variable parameter */
-    // va_start(args, format);
-    // SEGGER_RTT_printf(0,RTT_CTRL_BG_BRIGHT_MAGENTA"[SFUD](%s:%ld) "RTT_CTRL_RESET, file, line);
-    // /* must use vprintf to print */
-    // vsnprintf(log_buf, sizeof(log_buf), format, args);
-    // SEGGER_RTT_printf(0,RTT_CTRL_BG_BRIGHT_MAGENTA"%s\n"RTT_CTRL_RESET, log_buf);
-    // va_end(args);
+    va_list args;
+
+    /* args point to the first variable parameter */
+    va_start(args, format);
+    SEGGER_RTT_printf(0,RTT_CTRL_BG_BRIGHT_MAGENTA"[SFUD](%s:%ld) "RTT_CTRL_RESET, file, line);
+    /* must use vprintf to print */
+    vsnprintf(log_buf, sizeof(log_buf), format, args);
+    SEGGER_RTT_printf(0,RTT_CTRL_BG_BRIGHT_MAGENTA"%s\n"RTT_CTRL_RESET, log_buf);
+    va_end(args);
 }
 
 /**
@@ -168,13 +168,13 @@ void sfud_log_debug(const char *file, const long line, const char *format, ...) 
  * @param ... args
  */
 void sfud_log_info(const char *format, ...) {
-    // va_list args;
-    //
-    // /* args point to the first variable parameter */
-    // va_start(args, format);
-    // SEGGER_RTT_printf(0,RTT_CTRL_BG_MAGENTA"[SFUD]"RTT_CTRL_RESET);
-    // /* must use vprintf to print */
-    // vsnprintf(log_buf, sizeof(log_buf), format, args);
-    // SEGGER_RTT_printf(0,RTT_CTRL_BG_MAGENTA"%s\n"RTT_CTRL_RESET, log_buf);
-    // va_end(args);
+    va_list args;
+
+    /* args point to the first variable parameter */
+    va_start(args, format);
+    SEGGER_RTT_printf(0,RTT_CTRL_BG_MAGENTA"[SFUD]"RTT_CTRL_RESET);
+    /* must use vprintf to print */
+    vsnprintf(log_buf, sizeof(log_buf), format, args);
+    SEGGER_RTT_printf(0,RTT_CTRL_BG_MAGENTA"%s\n"RTT_CTRL_RESET, log_buf);
+    va_end(args);
 }

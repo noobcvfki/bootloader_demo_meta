@@ -96,12 +96,12 @@ static eeprom_status_t iic_stop(void *p_iic_handle)
 
 void critical_enable(void)
 {
-    __enable_irq();
+    __disable_irq();
 }
 
 void critical_disable(void)
 {
-    __disable_irq();
+    __enable_irq();
 }
 
 eeprom_software_iic_driver_t eeprom_software_iic_driver = {

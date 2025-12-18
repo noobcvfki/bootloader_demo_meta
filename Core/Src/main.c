@@ -61,7 +61,7 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-sfud_flash* W24Q64_Handle = NULL;
+// sfud_flash* W24Q64_Handle = NULL;
 /* USER CODE END 0 */
 
 /**
@@ -97,21 +97,21 @@ int main(void)
   /* USER CODE BEGIN 2 */
   // DWT_Delay_Init();
   user_debug_init();
-  sfud_err sfud_ret = flash_init(&W24Q64_Handle);
+  // sfud_err sfud_ret = flash_init(&W24Q64_Handle);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  uint8_t data[6] = {0x01,0x01,0x01,0x01,0x01,0x01,};
-  uint8_t data_next[6] = {0};
-  uint8_t Status = 0;
+  // uint8_t data[6] = {0x01,0x01,0x01,0x01,0x01,0x01,};
+  // uint8_t data_next[6] = {0};
+  // uint8_t Status = 0;
   while (1)
   {
-    sfud_write_status(W24Q64_Handle,true,0x00);
-    sfud_read_status(W24Q64_Handle,&Status);
-    sfud_erase_write(W24Q64_Handle,0x000000,sizeof(data), data);
-    sfud_read_status(W24Q64_Handle,&Status);
-    sfud_read(W24Q64_Handle,0x000000,sizeof(data_next),data_next);
+    // sfud_write_status(W24Q64_Handle,true,0x00);
+    // sfud_read_status(W24Q64_Handle,&Status);
+    // sfud_erase_write(W24Q64_Handle,0x000000,sizeof(data), data);
+    // sfud_read_status(W24Q64_Handle,&Status);
+    // sfud_read(W24Q64_Handle,0x000000,sizeof(data_next),data_next);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

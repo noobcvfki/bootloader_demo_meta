@@ -14,7 +14,7 @@ target_link_libraries(Libraries
         Common_DWT_delay
         Common_Ymodem
 
-        ThirdParty_SFUD
+#        ThirdParty_SFUD
         ThirdParty_elog
         ThirdParty_SEGGER
 )

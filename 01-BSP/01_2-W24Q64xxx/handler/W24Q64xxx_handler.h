@@ -88,7 +88,7 @@ flash_status_t W25Q64JV_Handler_BufWrite(
 );
 
 // 收尾函数：刷新缓冲区剩余数据到 Flash（仅写模式有效）
-flash_status_t W25Q64JV_Handler_Flush(Flash_Handle_t *Handler);
+flash_status_t W25Q64JV_Handler_Flush(Flash_Handle_t Handler);
 
 // 从 Flash 读取数据到外部缓冲区（仅读/读写模式有效）
 flash_status_t W25Q64JV_Handler_BufRead(

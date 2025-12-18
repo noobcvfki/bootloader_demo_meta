@@ -46,7 +46,9 @@ typedef struct
 
 typedef struct
 {
-	    void (*Delay)   (uint32_t ms);
+	    void(*Delay_Init)(void);
+	    void (*Delay_us)(uint32_t us);
+	    void (*Delay_ms)(uint32_t ms);
 	uint32_t (*Get_Tick)(void);
 }Core_Input_API_t;
 
@@ -70,7 +72,7 @@ struct BSP_Flash_Driver
 flash_status_t W25Qx_Init  (BSP_Flash_Handle_t Flash_Handle);
 flash_status_t W25Qx_Reset (BSP_Flash_Handle_t Flash_Handle);
 flash_status_t W25Qx_GetStatus
-                           (BSP_Flash_Handle_t Flash_Handle);
+                           (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
 flash_status_t W25Qx_WriteEnable
                            (BSP_Flash_Handle_t Flash_Handle);
 flash_status_t W25Qx_Read_ID

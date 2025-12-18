@@ -18,6 +18,7 @@ typedef enum
 	FLASH_ERRORPARAMETER = 4,          //*参数错误
 	FLASH_ERRORNOMEMORY  = 5,          //*内存不足
 	FLASH_ERRORISR       = 6,          //*不允许在ISR（中断服务程序）上下文使用
+	FLASH_ERRORNULL      = 7,          //空指针错误
 	FLASH_RESERVED       = 0x7FFFFFFF, //*保留（预留）
 } flash_status_t;
 
@@ -71,8 +72,12 @@ struct BSP_Flash_Driver
 
 flash_status_t W25Qx_Init  (BSP_Flash_Handle_t Flash_Handle);
 flash_status_t W25Qx_Reset (BSP_Flash_Handle_t Flash_Handle);
-flash_status_t W25Qx_GetStatus
+flash_status_t W25Qx_GetStatusReg1
                            (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
+flash_status_t W25Qx_GetStatusReg2
+						   (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
+flash_status_t W25Qx_GetStatusReg3
+						   (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
 flash_status_t W25Qx_WriteEnable
                            (BSP_Flash_Handle_t Flash_Handle);
 flash_status_t W25Qx_Read_ID
@@ -81,7 +86,7 @@ flash_status_t W25Qx_Read  (BSP_Flash_Handle_t Flash_Handle,uint8_t* pData,
 	                                          uint32_t ReadAddr, uint32_t Size);
 flash_status_t W25Qx_Write (BSP_Flash_Handle_t Flash_Handle,uint8_t* pData,
 	                                         uint32_t WriteAddr, uint32_t Size);
-flash_status_t W25Qx_Erase_Block
+flash_status_t W25Qx_Erase_32KBlock
                            (BSP_Flash_Handle_t Flash_Handle,uint32_t Address);
 flash_status_t W25Qx_Erase_Chip
                            (BSP_Flash_Handle_t Flash_Handle);

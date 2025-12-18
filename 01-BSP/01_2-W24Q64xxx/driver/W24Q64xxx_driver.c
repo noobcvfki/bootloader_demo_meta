@@ -4,13 +4,17 @@
 // #include "spi.h"
 
 
-
+/**
+ * 初始化，复位flash
+ * @param Flash_Handle 操作句柄
+ * @return 函数运行状态
+ */
 flash_status_t W25Qx_Init(BSP_Flash_Handle_t Flash_Handle)
 {
     flash_status_t status;
 
     if (Flash_Handle == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
     status = W25Qx_Reset(Flash_Handle);
@@ -32,7 +36,7 @@ flash_status_t W25Qx_Reset(BSP_Flash_Handle_t Flash_Handle)
     uint8_t cmd[2] = {W25Q64JV_CMD_ENABLE_RESET, W25Q64JV_CMD_RESET_DEVICE};
 
     if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
     /* 使能片选 */
@@ -42,8 +46,8 @@ flash_status_t W25Qx_Reset(BSP_Flash_Handle_t Flash_Handle)
 
     /* 发送复位命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 2, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 2, 1000);
         if (status != FLASH_OK) {
             return status;
         }
@@ -63,7 +67,8 @@ flash_status_t W25Qx_Reset(BSP_Flash_Handle_t Flash_Handle)
   * @brief  Reads current status of the W25QXXXX.
   * @retval W25QXXXX memory status
   */
-flash_status_t W25Qx_GetStatus(BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val)
+flash_status_t W25Qx_GetStatusReg1
+                              (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val)
 {
     flash_status_t status = FLASH_OK;
     uint8_t cmd[] = {W25Q64JV_CMD_READ_SR1};
@@ -72,7 +77,7 @@ flash_status_t W25Qx_GetStatus(BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val)
     if (Flash_Handle == NULL ||
         Flash_Handle->SPI_Handle == NULL||
         sr1_val == NULL) {
-        return FLASH_ERROR;
+        return FLASH_ERRORNULL;
     }
 
     /* 使能片选 */
@@ -82,8 +87,8 @@ flash_status_t W25Qx_GetStatus(BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val)
 
     /* 发送读取状态寄存器命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 1, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 1, 1000);
         if (status != FLASH_OK) {
             Flash_Handle->SPI_Handle->SPI_CS_Disable();
             return status;
@@ -95,8 +100,8 @@ flash_status_t W25Qx_GetStatus(BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val)
 
     /* 读取状态寄存器值 */
     if (Flash_Handle->SPI_Handle->SPI_Read_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Read_Byte(Flash_Handle->Flash_Init_Handle,
-                                                         &reg_status, 1, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Read_Byte
+                         (Flash_Handle->Flash_Init_Handle,&reg_status, 1, 1000);
         if (status != FLASH_OK) {
             Flash_Handle->SPI_Handle->SPI_CS_Disable();
             return status;
@@ -116,6 +121,120 @@ flash_status_t W25Qx_GetStatus(BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val)
 }
 
 /**
+  * @brief  Reads current status of the W25QXXXX.
+  * @retval W25QXXXX memory status
+  */
+flash_status_t W25Qx_GetStatusReg2
+                              (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr2_val)
+{
+    flash_status_t status = FLASH_OK;
+    uint8_t cmd[] = {W25Q64JV_CMD_READ_SR2};
+    uint8_t reg_status;
+
+    if (Flash_Handle == NULL ||
+        Flash_Handle->SPI_Handle == NULL||
+        sr2_val == NULL) {
+        return FLASH_ERRORNULL;
+        }
+
+    /* 使能片选 */
+    if (Flash_Handle->SPI_Handle->SPI_CS_Enable != NULL) {
+        Flash_Handle->SPI_Handle->SPI_CS_Enable();
+    }
+
+    /* 发送读取状态寄存器命令 */
+    if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 1, 1000);
+        if (status != FLASH_OK) {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();
+            return status;
+        }
+    } else {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();
+        return FLASH_ERRORRESOURCE;
+    }
+
+    /* 读取状态寄存器值 */
+    if (Flash_Handle->SPI_Handle->SPI_Read_Byte != NULL) {
+        status = Flash_Handle->SPI_Handle->SPI_Read_Byte
+                         (Flash_Handle->Flash_Init_Handle,&reg_status, 1, 1000);
+        if (status != FLASH_OK) {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();
+            return status;
+        }
+    } else {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();
+        return FLASH_ERRORRESOURCE;
+    }
+
+    /* 禁用片选 */
+    if (Flash_Handle->SPI_Handle->SPI_CS_Disable != NULL) {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();
+    }
+
+    *sr2_val = reg_status;
+    return status;
+}
+
+/**
+  * @brief  Reads current status of the W25QXXXX.
+  * @retval W25QXXXX memory status
+  */
+flash_status_t W25Qx_GetStatusReg3
+                              (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr3_val)
+{
+    flash_status_t status = FLASH_OK;
+    uint8_t cmd[] = {W25Q64JV_CMD_READ_SR2};
+    uint8_t reg_status;
+
+    if (Flash_Handle == NULL ||
+        Flash_Handle->SPI_Handle == NULL||
+        sr3_val == NULL) {
+        return FLASH_ERRORNULL;
+        }
+
+    /* 使能片选 */
+    if (Flash_Handle->SPI_Handle->SPI_CS_Enable != NULL) {
+        Flash_Handle->SPI_Handle->SPI_CS_Enable();
+    }
+
+    /* 发送读取状态寄存器命令 */
+    if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 1, 1000);
+        if (status != FLASH_OK) {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();
+            return status;
+        }
+    } else {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();
+        return FLASH_ERRORRESOURCE;
+    }
+
+    /* 读取状态寄存器值 */
+    if (Flash_Handle->SPI_Handle->SPI_Read_Byte != NULL) {
+        status = Flash_Handle->SPI_Handle->SPI_Read_Byte
+                         (Flash_Handle->Flash_Init_Handle,&reg_status, 1, 1000);
+        if (status != FLASH_OK) {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();
+            return status;
+        }
+    } else {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();
+        return FLASH_ERRORRESOURCE;
+    }
+
+    /* 禁用片选 */
+    if (Flash_Handle->SPI_Handle->SPI_CS_Disable != NULL) {
+        Flash_Handle->SPI_Handle->SPI_CS_Disable();
+    }
+
+    *sr3_val = reg_status;
+    return status;
+}
+
+/**
   * @brief  This function send a Write Enable and wait it is effective.
   * @retval None
   */
@@ -127,7 +246,7 @@ flash_status_t W25Qx_WriteEnable(BSP_Flash_Handle_t Flash_Handle)
 
     if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL ||
         Flash_Handle->Core_Handle == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
     /* 使能片选 */
@@ -137,8 +256,8 @@ flash_status_t W25Qx_WriteEnable(BSP_Flash_Handle_t Flash_Handle)
 
     /* 发送写使能命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 1, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 1, 1000);
         if (status != FLASH_OK) {
             Flash_Handle->SPI_Handle->SPI_CS_Disable();
             return status;
@@ -163,7 +282,7 @@ flash_status_t W25Qx_WriteEnable(BSP_Flash_Handle_t Flash_Handle)
 
     while (1) {
         uint8_t sr1_val = 0;
-        status = W25Qx_GetStatus(Flash_Handle,&sr1_val);
+        status = W25Qx_GetStatusReg1(Flash_Handle,&sr1_val);
         if (status != FLASH_OK) return status;
         if (sr1_val & W25Q64JV_SR1_WEL_BIT) {  // 检查WEL位是否置1
             break;
@@ -198,8 +317,10 @@ flash_status_t W25Qx_Read_ID(BSP_Flash_Handle_t Flash_Handle, uint16_t *ID)
     uint8_t idt[2];
     uint8_t cmd[4] = {W25Q64JV_CMD_READ_MFG_DEV_ID, 0x00, 0x00, 0x00};
 
-    if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL || ID == NULL) {
-        return FLASH_ERRORPARAMETER;
+    if (Flash_Handle == NULL ||
+        Flash_Handle->SPI_Handle == NULL ||
+        ID == NULL) {
+        return FLASH_ERRORNULL;
     }
 
     /* 使能片选 */
@@ -209,8 +330,8 @@ flash_status_t W25Qx_Read_ID(BSP_Flash_Handle_t Flash_Handle, uint16_t *ID)
 
     /* 发送读取ID命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 4, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 4, 1000);
         if (status != FLASH_OK) {
             return status;
         }
@@ -220,8 +341,8 @@ flash_status_t W25Qx_Read_ID(BSP_Flash_Handle_t Flash_Handle, uint16_t *ID)
 
     /* 读取ID数据 */
     if (Flash_Handle->SPI_Handle->SPI_Read_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Read_Byte(Flash_Handle->Flash_Init_Handle,
-                                                         idt, 2, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Read_Byte
+                                 (Flash_Handle->Flash_Init_Handle,idt, 2, 1000);
         if (status != FLASH_OK) {
             return status;
         }
@@ -253,7 +374,7 @@ flash_status_t W25Qx_Get_Parameter(BSP_Flash_Handle_t Flash_Handle)
     Flash_Parameter_t *Para;
 
     if (Flash_Handle == NULL || Flash_Handle->Flash_Init_Handle == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
     Para = Flash_Handle->Flash_Init_Handle;
@@ -301,8 +422,10 @@ flash_status_t W25Qx_Read(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
     flash_status_t status;
     uint8_t cmd[4];
 
-    if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL || pData == NULL) {
-        return FLASH_ERRORPARAMETER;
+    if (            Flash_Handle == NULL ||
+        Flash_Handle->SPI_Handle == NULL ||
+                           pData == NULL) {
+        return FLASH_ERRORNULL;
     }
 
     /* 配置读取命令 */
@@ -318,8 +441,8 @@ flash_status_t W25Qx_Read(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
 
     /* 发送读取命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 4, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 4, 1000);
         if (status != FLASH_OK) {
             return status;
         }
@@ -329,8 +452,8 @@ flash_status_t W25Qx_Read(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
 
     /* 读取数据 */
     if (Flash_Handle->SPI_Handle->SPI_Read_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Read_Byte(Flash_Handle->Flash_Init_Handle,
-                                                         pData, Size, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Read_Byte
+                            (Flash_Handle->Flash_Init_Handle,pData, Size, 1000);
         if (status != FLASH_OK) {
             return status;
         }
@@ -365,7 +488,7 @@ flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
 
     if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL ||
         Flash_Handle->Core_Handle == NULL || pData == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
     if (Flash_Handle->Core_Handle->Get_Tick == NULL) {
@@ -411,8 +534,8 @@ flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
 
         /* 发送页编程命令 */
         if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-            status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                              cmd, 4, 1000);
+            status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 4, 1000);
             if (status != FLASH_OK) {
                 return status;
             }
@@ -422,9 +545,8 @@ flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
 
         /* 发送数据 */
         if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-            status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                              pData_current, current_size,
-                                                              1000);
+            status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+             (Flash_Handle->Flash_Init_Handle,pData_current, current_size,1000);
             if (status != FLASH_OK) {
                 return status;
             }
@@ -440,7 +562,7 @@ flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
         /* 等待写入完成 */
         while (1) {
             uint8_t sr1_val = 0;
-            status = W25Qx_GetStatus(Flash_Handle, &sr1_val);
+            status = W25Qx_GetStatusReg1(Flash_Handle, &sr1_val);
             if (status != FLASH_OK) {  // 读取状态失败，返回错误
                 return status;
             }
@@ -471,7 +593,8 @@ flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
   * @param  Address: Block address to erase
   * @retval QSPI memory status
   */
-flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle, uint32_t Address)
+flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle,
+                                                               uint32_t Address)
 {
     flash_status_t status;
     uint8_t cmd[4];
@@ -479,7 +602,7 @@ flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle, uint32_t Ad
 
     if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL ||
         Flash_Handle->Core_Handle == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
 
@@ -512,8 +635,8 @@ flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle, uint32_t Ad
 
     /* 发送扇区擦除命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 4, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 4, 1000);
         if (status != FLASH_OK) {
             Flash_Handle->SPI_Handle->SPI_CS_Disable();
             return status;
@@ -531,14 +654,15 @@ flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle, uint32_t Ad
     /* 等待擦除完成 */
     while (1) {
         uint8_t sr1_val = 0;
-        status = W25Qx_GetStatus(Flash_Handle,&sr1_val);
+        status = W25Qx_GetStatusReg1(Flash_Handle,&sr1_val);
         if (status != FLASH_OK)return status;
         if (!( sr1_val & W25Q64JV_SR1_BUSY_BIT)) {  /* 不再是忙状态 */
             break;
         }
 
         /* 检查超时 */
-        if ((Flash_Handle->Core_Handle->Get_Tick() - tickstart) > W25Q64JV_TIME_BLOCK32_ERASE*2) {
+        if ((Flash_Handle->Core_Handle->Get_Tick() - tickstart) >
+                                                W25Q64JV_TIME_BLOCK32_ERASE*2) {
             return FLASH_ERRORTIMEOUT;
         }
     }
@@ -559,11 +683,11 @@ flash_status_t W25Qx_Erase_Chip(BSP_Flash_Handle_t Flash_Handle)
 
     if (Flash_Handle == NULL || Flash_Handle->SPI_Handle == NULL ||
         Flash_Handle->Core_Handle == NULL) {
-        return FLASH_ERRORPARAMETER;
+        return FLASH_ERRORNULL;
     }
 
     if (Flash_Handle->Core_Handle->Get_Tick == NULL) {
-        return FLASH_ERRORRESOURCE;
+        return FLASH_ERRORNULL;
     }
 
     tickstart = Flash_Handle->Core_Handle->Get_Tick();
@@ -581,8 +705,8 @@ flash_status_t W25Qx_Erase_Chip(BSP_Flash_Handle_t Flash_Handle)
 
     /* 发送全片擦除命令 */
     if (Flash_Handle->SPI_Handle->SPI_Write_Byte != NULL) {
-        status = Flash_Handle->SPI_Handle->SPI_Write_Byte(Flash_Handle->Flash_Init_Handle,
-                                                          cmd, 1, 1000);
+        status = Flash_Handle->SPI_Handle->SPI_Write_Byte
+                                 (Flash_Handle->Flash_Init_Handle,cmd, 1, 1000);
         if (status != FLASH_OK) {
             return status;
         }
@@ -598,14 +722,15 @@ flash_status_t W25Qx_Erase_Chip(BSP_Flash_Handle_t Flash_Handle)
     /* 等待擦除完成 */
     while (1) {
         uint8_t sr1_val = 0;
-        status = W25Qx_GetStatus(Flash_Handle,&sr1_val);
+        status = W25Qx_GetStatusReg1(Flash_Handle,&sr1_val);
         if (status != FLASH_OK) return status;
         if (!(sr1_val & W25Q64JV_SR1_BUSY_BIT)) {
             break;
         }
 
         /* 检查超时 */
-        if ((Flash_Handle->Core_Handle->Get_Tick() - tickstart) > W25Q64JV_TIME_CHIP_ERASE*5) {
+        if ((Flash_Handle->Core_Handle->Get_Tick() - tickstart) >
+                                                   W25Q64JV_TIME_CHIP_ERASE*5) {
             return FLASH_ERRORTIMEOUT;
         }
     }

@@ -88,7 +88,85 @@ flash_status_t W25Q64JV_Handler_Init(
     uint32_t Buf_Size,     // 外部缓冲区大小（写模式需≥阈值，读模式可选）
     W25Q64JV_Handler_Threshold_t WriteThreshold,  // 写模式必填，读模式填0
     uint32_t StartAddr     // 写模式=起始写入地址（需对齐）；读模式=起始读取地址（可选）
-);
+)
+{
+    NULL_CHECK(Handler);
+    NULL_CHECK(Flash_Handle);
+    NULL_CHECK(ExternalBuf);
+    memset(Handler,0,sizeof(Flash_Handler_t));
+    Handler->Flash_Handle = Flash_Handle;
+    Handler->Mode = Mode;
+    Handler->IsInit = 0;
+    switch (Mode) {
+        case W25Q64JV_HANDLER_MODE_READ:
+            // 读模式：仅初始化读取地址（可选）
+            Handler->Flash_ReadAddr = StartAddr;
+            // 读模式可传入缓冲区（用于存储读取数据），也可省略
+            Handler->Buf = ExternalBuf;
+            Handler->Buf_Size = Buf_Size;
+            break;
+
+        case W25Q64JV_HANDLER_MODE_WRITE:
+            // 写模式：强制校验缓冲区和阈值
+            if (Buf_Size == 0 || WriteThreshold == 0) {
+                return FLASH_ERRORPARAMETER;
+            }
+            if (Buf_Size < WriteThreshold) {
+                return FLASH_ERRORPARAMETER;  // 缓冲区需≥阈值
+            }
+            // 校验起始地址对齐
+            if (((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_32KBIT) &&
+                 (!W25Q64JV_Handler_Is32KAligned(StartAddr))))
+            {
+                return FLASH_ERRORPARAMETER;
+            }
+            if ((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_64KBIT) &&
+                (!W25Q64JV_Handler_Is64KAligned(StartAddr)))
+            {
+                return FLASH_ERRORPARAMETER;
+            }
+            // 初始化写模式参数
+            Handler->Buf = ExternalBuf;
+            Handler->Buf_Size = Buf_Size;
+            Handler->WriteThreshold = WriteThreshold;
+            Handler->Flash_WriteAddr = StartAddr;
+            Handler->Buf_CurrLen = 0;
+            break;
+
+        case W25Q64JV_HANDLER_MODE_RW:
+            // 读写模式：兼顾两者，缓冲区需满足写模式要求
+            if (ExternalBuf == NULL || Buf_Size == 0 || WriteThreshold == 0) {
+                return FLASH_ERRORPARAMETER;
+            }
+            if (Buf_Size < WriteThreshold) {
+                return FLASH_ERRORPARAMETER;
+            }
+            // 校验起始地址对齐
+            if (((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_32KBIT) &&
+                 (!W25Q64JV_Handler_Is32KAligned(StartAddr))))
+            {
+                return FLASH_ERRORPARAMETER;
+            }
+            if ((WriteThreshold == W25Q64JV_HANDLER_THRESHOLD_64KBIT) &&
+                (!W25Q64JV_Handler_Is64KAligned(StartAddr)))
+            {
+                return FLASH_ERRORPARAMETER;
+            }
+            Handler->Buf = ExternalBuf;
+            Handler->Buf_Size = Buf_Size;
+            Handler->WriteThreshold = WriteThreshold;
+            Handler->Flash_WriteAddr = StartAddr;
+            Handler->Flash_ReadAddr = StartAddr;  // 读写起始地址可不同，这里默认一致
+            Handler->Buf_CurrLen = 0;
+            break;
+
+        default:
+            return FLASH_ERRORPARAMETER;
+    }
+
+    Handler->IsInit = 1;
+    return FLASH_OK;
+}
 
 // 写入数据到外部缓冲区（仅写模式有效）
 flash_status_t W25Q64JV_Handler_BufWrite(

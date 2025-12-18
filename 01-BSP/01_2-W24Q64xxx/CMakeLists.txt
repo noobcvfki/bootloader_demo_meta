@@ -14,4 +14,5 @@ target_sources(BSP_Driver_W24Q64xxx PRIVATE
 
 target_link_libraries(BSP_Driver_W24Q64xxx PUBLIC
     stm32cubemx
+        ThirdParty_elog
 )

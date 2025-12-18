@@ -58,11 +58,11 @@ typedef struct
 typedef         SPI_Input_API_t* Flash_SPI_Handle_t;
 typedef        Core_Input_API_t* Flash_Core_Handle_t;
 typedef       Flash_Parameter_t* Flash_Init_Handle_t;
-typedef struct BSP_Flash_Driver* BSP_Flash_Handle_t;
+typedef struct BSP_W24Q64xx_Driver* BSP_W24Q64xx_Handle_t;
 
-struct BSP_Flash_Driver
+struct BSP_W24Q64xx_Driver
 {
-	 BSP_Flash_Handle_t BSP_Flash_Handle;
+	 BSP_W24Q64xx_Handle_t BSP_Flash_Handle;
 	Flash_Init_Handle_t Flash_Init_Handle;
 	 Flash_SPI_Handle_t SPI_Handle;
 	Flash_Core_Handle_t Core_Handle;
@@ -70,28 +70,28 @@ struct BSP_Flash_Driver
 
 // extern Flash_Init_t W25Qx_Para;
 
-flash_status_t W25Qx_Init  (BSP_Flash_Handle_t Flash_Handle);
-flash_status_t W25Qx_Reset (BSP_Flash_Handle_t Flash_Handle);
+flash_status_t W25Qx_Init  (BSP_W24Q64xx_Handle_t Flash_Handle);
+flash_status_t W25Qx_Reset (BSP_W24Q64xx_Handle_t Flash_Handle);
 flash_status_t W25Qx_GetStatusReg1
-                           (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
+                           (BSP_W24Q64xx_Handle_t Flash_Handle,uint8_t* sr1_val);
 flash_status_t W25Qx_GetStatusReg2
-						   (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
+						   (BSP_W24Q64xx_Handle_t Flash_Handle,uint8_t* sr1_val);
 flash_status_t W25Qx_GetStatusReg3
-						   (BSP_Flash_Handle_t Flash_Handle,uint8_t* sr1_val);
+						   (BSP_W24Q64xx_Handle_t Flash_Handle,uint8_t* sr1_val);
 flash_status_t W25Qx_WriteEnable
-                           (BSP_Flash_Handle_t Flash_Handle);
+                           (BSP_W24Q64xx_Handle_t Flash_Handle);
 flash_status_t W25Qx_Read_ID
-                           (BSP_Flash_Handle_t Flash_Handle,uint16_t *ID);
-flash_status_t W25Qx_Read  (BSP_Flash_Handle_t Flash_Handle,uint8_t* pData,
+                           (BSP_W24Q64xx_Handle_t Flash_Handle,uint16_t *ID);
+flash_status_t W25Qx_Read  (BSP_W24Q64xx_Handle_t Flash_Handle,uint8_t* pData,
 	                                          uint32_t ReadAddr, uint32_t Size);
-flash_status_t W25Qx_Write (BSP_Flash_Handle_t Flash_Handle,uint8_t* pData,
+flash_status_t W25Qx_Write (BSP_W24Q64xx_Handle_t Flash_Handle,uint8_t* pData,
 	                                         uint32_t WriteAddr, uint32_t Size);
 flash_status_t W25Qx_Erase_32KBlock
-                           (BSP_Flash_Handle_t Flash_Handle,uint32_t Address);
+                           (BSP_W24Q64xx_Handle_t Flash_Handle,uint32_t Address);
 flash_status_t W25Qx_Erase_Chip
-                           (BSP_Flash_Handle_t Flash_Handle);
+                           (BSP_W24Q64xx_Handle_t Flash_Handle);
 flash_status_t W25Qx_Get_Parameter
-                           (BSP_Flash_Handle_t Flash_Handle);
+                           (BSP_W24Q64xx_Handle_t Flash_Handle);
 
 #endif /* __W25Qx_H */
 

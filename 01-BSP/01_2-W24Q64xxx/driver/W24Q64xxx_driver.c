@@ -9,7 +9,7 @@
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Init(BSP_Flash_Handle_t Flash_Handle)
+flash_status_t W25Qx_Init(BSP_W24Q64xx_Handle_t Flash_Handle)
 {
     flash_status_t status;
 
@@ -34,7 +34,7 @@ flash_status_t W25Qx_Init(BSP_Flash_Handle_t Flash_Handle)
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Reset(BSP_Flash_Handle_t Flash_Handle)
+flash_status_t W25Qx_Reset(BSP_W24Q64xx_Handle_t Flash_Handle)
 {
     flash_status_t status;
     // 复位命令序列：先发送使能复位命令，再发送复位设备命令
@@ -79,7 +79,7 @@ flash_status_t W25Qx_Reset(BSP_Flash_Handle_t Flash_Handle)
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
 flash_status_t W25Qx_GetStatusReg1
-                              (BSP_Flash_Handle_t Flash_Handle, uint8_t* sr1_val)
+                              (BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* sr1_val)
 {
     flash_status_t status = FLASH_OK;
     // 读取状态寄存器1的命令
@@ -140,7 +140,7 @@ flash_status_t W25Qx_GetStatusReg1
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
 flash_status_t W25Qx_GetStatusReg2
-                              (BSP_Flash_Handle_t Flash_Handle, uint8_t* sr2_val)
+                              (BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* sr2_val)
 {
     flash_status_t status = FLASH_OK;
     // 读取状态寄存器2的命令
@@ -202,7 +202,7 @@ flash_status_t W25Qx_GetStatusReg2
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
 flash_status_t W25Qx_GetStatusReg3
-                              (BSP_Flash_Handle_t Flash_Handle, uint8_t* sr3_val)
+                              (BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* sr3_val)
 {
     flash_status_t status = FLASH_OK;
     // 读取状态寄存器3的命令（这里存在bug，应使用W25Q64JV_CMD_READ_SR3）
@@ -261,7 +261,7 @@ flash_status_t W25Qx_GetStatusReg3
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_WriteEnable(BSP_Flash_Handle_t Flash_Handle)
+flash_status_t W25Qx_WriteEnable(BSP_W24Q64xx_Handle_t Flash_Handle)
 {
     flash_status_t status;
     // 写使能命令
@@ -339,7 +339,7 @@ flash_status_t W25Qx_WriteEnable(BSP_Flash_Handle_t Flash_Handle)
  * @param  ID: [输出] 设备ID存储指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Read_ID(BSP_Flash_Handle_t Flash_Handle, uint16_t *ID)
+flash_status_t W25Qx_Read_ID(BSP_W24Q64xx_Handle_t Flash_Handle, uint16_t *ID)
 {
     flash_status_t status;
     uint8_t idt[2];  // 存储读取到的ID数据
@@ -396,7 +396,7 @@ flash_status_t W25Qx_Read_ID(BSP_Flash_Handle_t Flash_Handle, uint16_t *ID)
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Get_Parameter(BSP_Flash_Handle_t Flash_Handle)
+flash_status_t W25Qx_Get_Parameter(BSP_W24Q64xx_Handle_t Flash_Handle)
 {
     flash_status_t status;
     uint16_t id;  // 存储读取到的设备ID
@@ -456,7 +456,7 @@ flash_status_t W25Qx_Get_Parameter(BSP_Flash_Handle_t Flash_Handle)
  * @param  Size: [输入] 要读取的数据大小（字节数）
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Read(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
+flash_status_t W25Qx_Read(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
                           uint32_t ReadAddr, uint32_t Size)
 {
     flash_status_t status;
@@ -518,7 +518,7 @@ flash_status_t W25Qx_Read(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
  * @param  Size: [输入] 要写入的数据大小（字节数），不超过256字节（一页大小）
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
+flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
                            uint32_t WriteAddr, uint32_t Size)
 {
     flash_status_t status;
@@ -638,7 +638,7 @@ flash_status_t W25Qx_Write(BSP_Flash_Handle_t Flash_Handle, uint8_t* pData,
  * @param  Address: [输入] 要擦除的块地址（必须是32KB边界的倍数）
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle,
+flash_status_t W25Qx_Erase_32KBlock(BSP_W24Q64xx_Handle_t Flash_Handle,
                                                                uint32_t Address)
 {
     flash_status_t status;
@@ -723,7 +723,7 @@ flash_status_t W25Qx_Erase_32KBlock(BSP_Flash_Handle_t Flash_Handle,
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
-flash_status_t W25Qx_Erase_Chip(BSP_Flash_Handle_t Flash_Handle)
+flash_status_t W25Qx_Erase_Chip(BSP_W24Q64xx_Handle_t Flash_Handle)
 {
     flash_status_t status;
     // 芯片擦除命令

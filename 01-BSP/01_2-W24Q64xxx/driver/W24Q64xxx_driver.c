@@ -206,7 +206,7 @@ flash_status_t W25Qx_GetStatusReg3
 {
     flash_status_t status = FLASH_OK;
     // 读取状态寄存器3的命令（这里存在bug，应使用W25Q64JV_CMD_READ_SR3）
-    uint8_t cmd[] = {W25Q64JV_CMD_READ_SR2};  // BUG: 应该是读SR3的命令
+    uint8_t cmd[] = {W25Q64JV_CMD_READ_SR3};  // BUG: 应该是读SR3的命令
     uint8_t reg_status;  // 临时存储读取到的状态寄存器值
 
     // 输入参数检查
@@ -532,6 +532,9 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
         Flash_Handle->Core_Handle == NULL || pData == NULL) {
         return FLASH_ERRORNULL;  // 任意关键参数为空，返回空指针错误
     }
+    if (Size > 256) {
+        return FLASH_ERRORPARAMETER;
+    }
 
     // 检查时间获取函数是否可用
     if (Flash_Handle->Core_Handle->Get_Tick == NULL) {
@@ -543,11 +546,13 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
     /* 计算从写入地址到页尾的大小 - 确保写入不超过页边界 */
     current_addr = 0;
     // 找到包含写入地址的页的结束地址
-    while (current_addr <= WriteAddr) {
-        current_addr += W25Q64JV_PAGE_SIZE;  // 页大小为256字节
-    }
-    current_size = current_addr - WriteAddr;  // 计算当前页剩余空间
+    // while (current_addr <= WriteAddr) {
+    //     current_addr += W25Q64JV_PAGE_SIZE;  // 页大小为256字节
+    // }
+    // current_size = current_addr - WriteAddr;  // 计算当前页剩余空间
 
+    current_size = W25Q64JV_PAGE_SIZE - (WriteAddr % W25Q64JV_PAGE_SIZE);//计算使用的页
+    // if (current_size > Size) current_size = Size;//赋值
     /* 检查数据大小是否小于页内剩余空间 */
     if (current_size > Size) {
         current_size = Size;  // 如果数据量小于页剩余空间，则只写入数据量大小
@@ -568,6 +573,7 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
         /* 使能写操作 - 必须在每次页编程前调用 */
         status = W25Qx_WriteEnable(Flash_Handle);
         if (status != FLASH_OK) {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();
             return status;  // 写使能失败，返回错误状态
         }
 
@@ -581,9 +587,11 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
             status = Flash_Handle->SPI_Handle->SPI_Write_Byte
                                  (Flash_Handle->Flash_Init_Handle, cmd, 4, 1000);
             if (status != FLASH_OK) {
+                Flash_Handle->SPI_Handle->SPI_CS_Disable();
                 return status;  // 发送命令失败，返回错误状态
             }
         } else {
+            Flash_Handle->SPI_Handle->SPI_CS_Disable();
             return FLASH_ERRORRESOURCE;  // SPI写函数未初始化，返回资源错误
         }
 
@@ -592,6 +600,7 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
             status = Flash_Handle->SPI_Handle->SPI_Write_Byte
              (Flash_Handle->Flash_Init_Handle, pData_current, current_size, 1000);
             if (status != FLASH_OK) {
+                Flash_Handle->SPI_Handle->SPI_CS_Disable();
                 return status;  // 写入数据失败，返回错误状态
             }
         } else {
@@ -608,6 +617,7 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
             uint8_t sr1_val = 0;  // 存储状态寄存器1的值
             status = W25Qx_GetStatusReg1(Flash_Handle, &sr1_val);
             if (status != FLASH_OK) {  // 读取状态失败，返回错误
+                Flash_Handle->SPI_Handle->SPI_CS_Disable();
                 return status;
             }
             if (!(sr1_val & W25Q64JV_SR1_BUSY_BIT)) {  // BUSY位为0，写入完成
@@ -871,7 +881,7 @@ flash_status_t W25Qx_Erase_Chip(BSP_W24Q64xx_Handle_t Flash_Handle)
         }
     }
 
-    return FLASH_OK;  // 全片擦除成功
+    return  FLASH_OK;  // 全片擦除成功
 }
 
 

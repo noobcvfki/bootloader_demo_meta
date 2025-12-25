@@ -2,7 +2,27 @@
 #include "W24Q64xxx_reg.h"
 #include "stddef.h"
 // #include "spi.h"
+flash_status_t W25Qx_Init(BSP_W24Q64xx_Handle_t Flash_Handle);
 
+
+flash_status_t W25Qx_inst(BSP_W24Q64xx_Handle_t Flash_Handle,
+                             Flash_SPI_Handle_t SPI_Handle,
+                             Flash_Core_Handle_t Core_Handle,
+                             Flash_Init_Handle_t Init_Handle)
+{
+    if (Flash_Handle == NULL) return FLASH_ERRORNULL;
+    if (SPI_Handle == NULL) return FLASH_ERRORNULL;
+    if (Core_Handle == NULL) return FLASH_ERRORNULL;
+    if (Init_Handle == NULL) return FLASH_ERRORNULL;
+
+    Flash_Handle ->SPI_Handle = SPI_Handle;
+    Flash_Handle->Core_Handle = Core_Handle;
+    Flash_Handle->Flash_Init_Handle = Init_Handle;
+
+    flash_status_t ret = W25Qx_Init(Flash_Handle);
+    return ret;
+
+}
 
 /**
  * @brief  初始化W25Qx Flash设备，包括复位和获取参数
@@ -16,6 +36,11 @@ flash_status_t W25Qx_Init(BSP_W24Q64xx_Handle_t Flash_Handle)
     // 输入参数检查
     if (Flash_Handle == NULL) {
         return FLASH_ERRORNULL;  // 返回空指针错误
+    }
+
+    // 初始化延迟函数（确保DWT计时器就绪）
+    if (Flash_Handle->Core_Handle != NULL && Flash_Handle->Core_Handle->Delay_Init != NULL) {
+        Flash_Handle->Core_Handle->Delay_Init();
     }
 
     // 执行设备复位操作
@@ -196,7 +221,6 @@ flash_status_t W25Qx_GetStatusReg2
 
 /**
  * @brief  读取W25Qx Flash的状态寄存器3
- * @note   此处有一个bug：命令应该是READ_SR3，但现在使用的是READ_SR2
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @param  sr3_val: [输出] 指向存储状态寄存器3值的变量指针
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
@@ -205,8 +229,8 @@ flash_status_t W25Qx_GetStatusReg3
                               (BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* sr3_val)
 {
     flash_status_t status = FLASH_OK;
-    // 读取状态寄存器3的命令（这里存在bug，应使用W25Q64JV_CMD_READ_SR3）
-    uint8_t cmd[] = {W25Q64JV_CMD_READ_SR3};  // BUG: 应该是读SR3的命令
+    // 读取状态寄存器3的命令
+    uint8_t cmd[] = {W25Q64JV_CMD_READ_SR3};
     uint8_t reg_status;  // 临时存储读取到的状态寄存器值
 
     // 输入参数检查
@@ -515,7 +539,7 @@ flash_status_t W25Qx_Read(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
  * @param  Flash_Handle: [输入] Flash操作句柄指针
  * @param  pData: [输入] 指向要写入数据的缓冲区指针
  * @param  WriteAddr: [输入] 写入起始地址
- * @param  Size: [输入] 要写入的数据大小（字节数），不超过256字节（一页大小）
+ * @param  Size: [输入] 要写入的数据大小（字节数），支持跨页写入
  * @return flash_status_t: 函数运行状态，FLASH_OK表示成功
  */
 flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
@@ -532,9 +556,7 @@ flash_status_t W25Qx_Write(BSP_W24Q64xx_Handle_t Flash_Handle, uint8_t* pData,
         Flash_Handle->Core_Handle == NULL || pData == NULL) {
         return FLASH_ERRORNULL;  // 任意关键参数为空，返回空指针错误
     }
-    if (Size > 256) {
-        return FLASH_ERRORPARAMETER;
-    }
+
 
     // 检查时间获取函数是否可用
     if (Flash_Handle->Core_Handle->Get_Tick == NULL) {

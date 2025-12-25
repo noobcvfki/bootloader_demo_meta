@@ -12,4 +12,6 @@ target_include_directories(Common_Ymodem PUBLIC
 target_link_libraries(Common_Ymodem PRIVATE
         stm32cubemx
         ThirdParty_elog
+        BSP_Driver_W24Q64xxx
+        Adapter_Flash
 )

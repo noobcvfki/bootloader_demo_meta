@@ -95,23 +95,15 @@ int main(void)
   MX_SPI1_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  // DWT_Delay_Init();
+  DWT_Delay_Init();
   user_debug_init();
-  // sfud_err sfud_ret = flash_init(&W24Q64_Handle);
+  Flash_init();
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  // uint8_t data[6] = {0x01,0x01,0x01,0x01,0x01,0x01,};
-  // uint8_t data_next[6] = {0};
-  // uint8_t Status = 0;
   while (1)
   {
-    // sfud_write_status(W24Q64_Handle,true,0x00);
-    // sfud_read_status(W24Q64_Handle,&Status);
-    // sfud_erase_write(W24Q64_Handle,0x000000,sizeof(data), data);
-    // sfud_read_status(W24Q64_Handle,&Status);
-    // sfud_read(W24Q64_Handle,0x000000,sizeof(data_next),data_next);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

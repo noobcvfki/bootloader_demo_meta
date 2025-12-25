@@ -70,6 +70,11 @@ struct BSP_W24Q64xx_Driver
 
 // extern Flash_Init_t W25Qx_Para;
 
+flash_status_t W25Qx_inst(BSP_W24Q64xx_Handle_t Flash_Handle,
+	                         Flash_SPI_Handle_t SPI_Handle,
+	                         Flash_Core_Handle_t Core_Handle,
+							 Flash_Init_Handle_t Init_Handle);
+
 flash_status_t W25Qx_Init  (BSP_W24Q64xx_Handle_t Flash_Handle);
 flash_status_t W25Qx_Reset (BSP_W24Q64xx_Handle_t Flash_Handle);
 flash_status_t W25Qx_GetStatusReg1

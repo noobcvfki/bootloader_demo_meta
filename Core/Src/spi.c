@@ -75,6 +75,7 @@ void MX_SPI1_Init(void)
 }
 
 /* USER CODE BEGIN 1 */
+
 /**
  * @brief  LL库SPI发送一个字节（阻塞式）
  * @param  data: 要发送的字节

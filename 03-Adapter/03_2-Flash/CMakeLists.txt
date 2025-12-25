@@ -9,6 +9,7 @@ target_sources(Adapter_Flash PRIVATE
 )
 
 target_link_libraries(Adapter_Flash PUBLIC
-        Libraries
+        BSP_Driver_W24Q64xxx
+        Common_DWT_delay
         stm32cubemx
 )

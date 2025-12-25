@@ -1,77 +1,80 @@
-/**
-  ******************************************************************************
-  * @file    STM32F0xx_IAP/inc/ymodem.h 
-  * @author  MCD Application Team
-  * @version V1.0.0
-  * @date    29-May-2012
-  * @brief   Header for main.c module
-  ******************************************************************************
-  * @attention
-  *
-  * <h2><center>&copy; COPYRIGHT 2012 STMicroelectronics</center></h2>
-  *
-  * Licensed under MCD-ST Liberty SW License Agreement V2, (the "License");
-  * You may not use this file except in compliance with the License.
-  * You may obtain a copy of the License at:
-  *
-  *        http://www.st.com/software_license_agreement_liberty_v2
-  *
-  * Unless required by applicable law or agreed to in writing, software 
-  * distributed under the License is distributed on an "AS IS" BASIS, 
-  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  * See the License for the specific language governing permissions and
-  * limitations under the License.
-  *
-  ******************************************************************************
-  */
+//
+// Created by capting on 2025/12/23.
+//
 
-/* Define to prevent recursive inclusion -------------------------------------*/
-#ifndef _YMODEM_H_
-#define _YMODEM_H_
+#ifndef BOOTLOADER_DEMO_YMODEM_MYSELF_H
+#define BOOTLOADER_DEMO_YMODEM_MYSELF_H
 
-/* Includes ------------------------------------------------------------------*/
 #include "stdint.h"
-/* Exported types ------------------------------------------------------------*/
-/* Exported constants --------------------------------------------------------*/
-#define PACKET_SEQNO_INDEX      (1)
-#define PACKET_SEQNO_COMP_INDEX (2)
+#include "stddef.h"
 
-#define PACKET_HEADER           (3)
-#define PACKET_TRAILER          (2)
-#define PACKET_OVERHEAD         (PACKET_HEADER + PACKET_TRAILER)
-#define PACKET_SIZE             (128)
-#define PACKET_1K_SIZE          (1024)
+// -------------------------- 宏定义（需根据硬件/协议调整） --------------------------
+// Ymodem协议字符定义
+#define SOH             0x01    // 128字节数据包起始
+#define STX             0x02    // 1024字节数据包起始
+#define EOT             0x04    // 传输结束
+#define ACK             0x06    // 确认
+#define NAK             0x15    // 否定确认
+#define CA              0x18    // 取消
+#define CRC16           0x43    // 'C'，CRC16校验请求
+#define ABORT1          0x41    // 'A'，中止
+#define ABORT2          0x61    // 'a'，中止
 
-#define FILE_NAME_LENGTH        (256)
-#define FILE_SIZE_LENGTH        (16)
+// 数据包参数
+#define PACKET_SIZE     128     // SOH对应的数据包大小
+#define PACKET_1K_SIZE  1024    // STX对应的数据包大小
+#define PACKET_OVERHEAD 4       // 数据包头部开销：序号(1)+反序号(1)+CRC16(2)（原3改为4，适配实际CRC长度）
+#define PACKET_SEQNO_INDEX 1    // 序号索引（data[1]）
+#define PACKET_SEQNO_COMP_INDEX 2 // 反序号索引（data[2]）
+#define PACKET_DATA_INDEX   3       // 数据区起始索引（data[3]）
 
-#define SOH                     (0x01)  /* start of 128-byte data packet */
-#define STX                     (0x02)  /* start of 1024-byte data packet */
-#define EOT                     (0x04)  /* end of transmission 结束传输 */
-#define ACK                     (0x06)  /* acknowledge 确认*/
-#define NAK                     (0x15)  /* negative acknowledge 无确认 */
-#define CA                      (0x18)  /* two of these in succession aborts transfer 其中两个相继中止传输 */
-#define CRC16                   (0x43)  /* 'C' == 0x43, request 16-bit CRC 请求CRC */
+// 文件名与大小限制
+#define FILE_NAME_LENGTH 256    // 文件名最大长度
+#define FILE_SIZE_LENGTH 16     // 文件大小字符串最大长度
 
-#define ABORT1                  (0x41)  /* 'A' == 0x41, abort by user */
-#define ABORT2                  (0x61)  /* 'a' == 0x61, abort by user */
+// 超时与错误配置
+#define NAK_TIMEOUT     1000    // 串口接收超时时间（ms）
+#define MAX_ERRORS      5       // 最大错误重试次数
 
-#define NAK_TIMEOUT             (0x100000)//无确认超时时间
-#define MAX_ERRORS              (3)//最大错误数量
+// Flash参数配置
+#define FLASH_START_ADDR 0x000000  // Flash起始写入地址
+#define FLASH_32K_BLOCK_SIZE 0x8000 // 32K块大小（32768字节）
+#define FLASH_PAGE_SIZE    256      // Flash页大小（W25Q64的页大小）
+#define FLASH_ALL_SIZE     0x800000 // W25Q64总大小（8MB）
 
-/* Exported macro ------------------------------------------------------------*/
+// 全局变量
 
-/* Exported functions ------------------------------------------------------- */
-int32_t Ymodem_Receive (uint8_t *);
-uint8_t Ymodem_Transmit (uint8_t *,const  uint8_t* , uint32_t );
-uint16_t UpdateCRC16(uint16_t crcIn, uint8_t byte);
-uint16_t Cal_CRC16(const uint8_t* data, uint32_t size);
-uint8_t CalChecksum(const uint8_t* data, uint32_t size);
-int32_t Ymodem_CheckResponse(uint8_t c);
-void Ymodem_PrepareIntialPacket(uint8_t *data, const uint8_t* fileName, uint32_t *length);
-void Ymodem_PreparePacket(uint8_t *SourceBuf, uint8_t *data, uint8_t pktNo, uint32_t sizeBlk);
-void Ymodem_SendPacket(uint8_t *data, uint16_t length);
 
-#endif  /* _YMODEM_H_ */
+// 定义Ymodem操作的返回状态枚举
+typedef enum
+{
+    YMODEM_RESULT_OK = 0, // 操作成功 (注意：与文件大小0区分开)
+    YMODEM_ERROR_TIMEOUT = -1, // 超时或接收错误
+    YMODEM_USER_ABORT = -3, // 用户中止 (改为负数，与文件大小不冲突)
+    YMODEM_ERROR_FILE_TOO_LARGE = -5, // 文件大小超出预分配空间
+    YMODEM_ERROR_FLASH_WRITE_FAILED = -4, // Flash写入失败
+    YMODEM_ERROR_SENDER_ABORT = -6, // 发送方中止 (改为负数)
+    YMODEM_ERROR_FLASH_ERASE_FAILED = -2, // Flash擦除失败
+    YMODEM_ERROR_FILE_SIZE_EXCEEDS_FLASH = -7, // 文件大小超出总Flash容量 (改为负数)
+    YMODEM_ERROR_CRC = -8
+} YmodemResult_t;
 
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
+#ifdef __cplusplus
+extern "C" {
+#endif
+// uint8_t uart_send_8bit(uint8_t byte);
+//
+// uint8_t uart_receive_8bit(uint8_t *receive_data, uint32_t timeout);
+//
+// uint8_t Flash_write(uint8_t *page_buffer, uint32_t flash_addr,
+//                     uint32_t buffer_size);
+
+int32_t Ymodem_Receive(uint32_t erased_size);
+
+uint16_t Calculate_CRC16(const uint8_t *data, size_t length);
+#ifdef __cplusplus
+}
+#endif
+
+
+#endif //BOOTLOADER_DEMO_YMODEM_MYSELF_H

@@ -62,12 +62,12 @@ typedef enum
 #ifdef __cplusplus
 extern "C" {
 #endif
-// uint8_t uart_send_8bit(uint8_t byte);
-//
-// uint8_t uart_receive_8bit(uint8_t *receive_data, uint32_t timeout);
-//
-// uint8_t Flash_write(uint8_t *page_buffer, uint32_t flash_addr,
-//                     uint32_t buffer_size);
+uint8_t uart_send_8bit(uint8_t byte);
+
+uint8_t uart_receive_8bit(uint8_t *receive_data, uint32_t timeout);
+
+uint8_t Flash_write(uint8_t *page_buffer, uint32_t flash_addr,
+                    uint32_t buffer_size);
 
 int32_t Ymodem_Receive(uint32_t erased_size);
 

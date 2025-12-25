@@ -1,6 +1,5 @@
 #include "Ymodem.h"
 #include "string.h"
-#include "Ymodem_port.h"
 
 char file_name[FILE_NAME_LENGTH]; // 存储接收的文件名
 int32_t app_size = 0; // 存储文件大小

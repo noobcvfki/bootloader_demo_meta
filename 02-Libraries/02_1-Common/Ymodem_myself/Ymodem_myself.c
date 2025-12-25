@@ -6,19 +6,20 @@ char file_name[FILE_NAME_LENGTH]; // 存储接收的文件名
 int32_t app_size = 0; // 存储文件大小
 
 // Ymodem接收上下文结构体
-typedef struct {
-    uint8_t *packet_data_ptr;       // 指向接收数据包的缓冲区
-    uint8_t *file_size_str_ptr;     // 指向文件大小字符串的缓冲区
-    uint8_t *page_buffer_ptr;       // 指向页缓存的指针
-    uint32_t flash_addr;            // 当前Flash写入地址
-    uint32_t buffer_offset;         // 当前缓存偏移
-    int32_t file_size;              // 文件总大小
-    uint32_t erased_size;           // 已擦除空间大小
-    uint8_t session_done;           // 会话是否完成
-    uint8_t file_done;              // 当前文件是否完成
-    uint8_t errors;                 // 错误计数
-    uint8_t session_begin;          // 会话是否已开始
-    uint8_t packets_received;       // 已接收的数据包数量
+typedef struct
+{
+    uint8_t *packet_data_ptr; // 指向接收数据包的缓冲区
+    uint8_t *file_size_str_ptr; // 指向文件大小字符串的缓冲区
+    uint8_t *page_buffer_ptr; // 指向页缓存的指针
+    uint32_t flash_addr; // 当前Flash写入地址
+    uint32_t buffer_offset; // 当前缓存偏移
+    int32_t file_size; // 文件总大小
+    uint32_t erased_size; // 已擦除空间大小
+    uint8_t session_done; // 会话是否完成
+    uint8_t file_done; // 当前文件是否完成
+    uint8_t errors; // 错误计数
+    uint8_t session_begin; // 会话是否已开始
+    uint8_t packets_received; // 已接收的数据包数量
 } YmodemContext_t;
 
 // 解析字符串为整数（文件大小）
@@ -33,21 +34,25 @@ void Str2Int(uint8_t *str, int32_t *size)
 }
 
 // 计算CRC16校验值
-uint16_t Calculate_CRC16(const uint8_t *data, size_t length) {
+uint16_t Calculate_CRC16(const uint8_t *data, size_t length)
+{
     uint16_t crc = 0x0000; // 初始值通常为 0x0000 (Ymodem) 或 0xFFFF
-    for (size_t i = 0; i < length; i++) {
-        crc ^= (uint16_t)data[i] << 8;
-        for (int j = 0; j < 8; j++) {
-            if (crc & 0x8000) {
+    for (size_t i = 0; i < length; i++)
+    {
+        crc ^= (uint16_t) data[i] << 8;
+        for (int j = 0; j < 8; j++)
+        {
+            if (crc & 0x8000)
+            {
                 crc = (crc << 1) ^ 0x1021;
-            } else {
+            } else
+            {
                 crc <<= 1;
             }
         }
     }
     return crc;
 }
-
 
 
 /**
@@ -60,9 +65,9 @@ uint16_t Calculate_CRC16(const uint8_t *data, size_t length) {
  */
 static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t timeout)
 {
-    uint16_t i = 0, packet_size = 0;  // 循环计数器/数据包有效数据长度
-    uint8_t c = 0;                    // 存储包头标识字符
-    *length = 0;                      // 初始化有效数据长度
+    uint16_t i = 0, packet_size = 0; // 循环计数器/数据包有效数据长度
+    uint8_t c = 0; // 存储包头标识字符
+    *length = 0; // 初始化有效数据长度
 
     // 1. 解析包头标识：读取第一个字节作为包头，判断数据包类型
     // 1.1 读取包头标识字节，超时则返回超时错误
@@ -74,28 +79,28 @@ static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t ti
     // 1.2 根据包头标识字符，解析数据包类型并设置对应参数
     switch (c)
     {
-        case SOH:  // 包头标识为SOH（0x01）：表示数据包有效数据长度为128字节
-            packet_size = PACKET_SIZE;  // PACKET_SIZE = 128
+        case SOH: // 包头标识为SOH（0x01）：表示数据包有效数据长度为128字节
+            packet_size = PACKET_SIZE; // PACKET_SIZE = 128
             break;
-        case STX:  // 包头标识为STX（0x02）：表示数据包有效数据长度为1024字节
-            packet_size = PACKET_1K_SIZE;  // PACKET_1K_SIZE = 1024
+        case STX: // 包头标识为STX（0x02）：表示数据包有效数据长度为1024字节
+            packet_size = PACKET_1K_SIZE; // PACKET_1K_SIZE = 1024
             break;
-        case EOT:  // 包头标识为EOT（0x04）：表示发送方数据传输结束
-            return YMODEM_RESULT_OK;  // 无数据需接收，直接返回成功
-        case CA:   // 包头标识为CA（0x18）：表示接收方请求中止传输（需二次确认）
+        case EOT: // 包头标识为EOT（0x04）：表示发送方数据传输结束
+            return YMODEM_RESULT_OK; // 无数据需接收，直接返回成功
+        case CA: // 包头标识为CA（0x18）：表示接收方请求中止传输（需二次确认）
             // 1.2.1 读取第二个CA字符，确认中止指令
             if ((uart_receive_8bit(&c, timeout) == 0) && (c == CA))
             {
-                *length = -1;          // 标记为“中止传输”状态
+                *length = -1; // 标记为“中止传输”状态
                 return YMODEM_RESULT_OK;
             } else
             {
-                return YMODEM_ERROR_TIMEOUT;  // 二次确认超时，返回超时错误
+                return YMODEM_ERROR_TIMEOUT; // 二次确认超时，返回超时错误
             }
-        case ABORT1:  // 包头标识为ABORT1（0x41/'A'）：用户主动中止传输
-        case ABORT2:  // 包头标识为ABORT2（0x61/'a'）：用户主动中止传输
-            return YMODEM_USER_ABORT;  // 返回用户中止错误
-        default:      // 包头标识为未知字符：判定为超时/无效包
+        case ABORT1: // 包头标识为ABORT1（0x41/'A'）：用户主动中止传输
+        case ABORT2: // 包头标识为ABORT2（0x61/'a'）：用户主动中止传输
+            return YMODEM_USER_ABORT; // 返回用户中止错误
+        default: // 包头标识为未知字符：判定为超时/无效包
             return YMODEM_ERROR_TIMEOUT;
     }
 
@@ -120,7 +125,7 @@ static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t ti
     //     PACKET_SEQNO_INDEX = 1（序号字节位置），PACKET_SEQNO_COMP_INDEX = 2（反序序号字节位置）
     if (data[PACKET_SEQNO_INDEX] != ((data[PACKET_SEQNO_COMP_INDEX] ^ 0xff) & 0xff))
     {
-        return YMODEM_ERROR_TIMEOUT;  // 序号校验失败，返回超时触发重发
+        return YMODEM_ERROR_TIMEOUT; // 序号校验失败，返回超时触发重发
     }
 
     // 3.2 计算接收数据的CRC16校验值
@@ -128,7 +133,7 @@ static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t ti
     uint16_t calculated_crc = Calculate_CRC16(&data[PACKET_DATA_INDEX], packet_size);
     // 3.3 提取数据包中携带的CRC16校验值（高位在后，低位在前）
     //     CRC存储位置：packet_size+3（低字节）、packet_size+4（高字节）
-    uint16_t received_crc = (uint16_t)data[packet_size + 3] | ((uint16_t)data[packet_size + 4] << 8);
+    uint16_t received_crc = (uint16_t) data[packet_size + 3] | ((uint16_t) data[packet_size + 4] << 8);
 
     // 3.4 对比计算CRC与接收CRC：校验数据完整性
     if (calculated_crc != received_crc)
@@ -138,14 +143,14 @@ static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t ti
     }
 
     // 4. 解包完成：设置有效数据长度，返回成功
-    *length = packet_size;  // 输出有效数据长度（128/1024字节）
+    *length = packet_size; // 输出有效数据长度（128/1024字节）
     return YMODEM_RESULT_OK;
 }
 
 // 初始化接收会话
 static void Initialize_Receive_Session(YmodemContext_t *context)
 {
-    uart_send_8bit(CRC16);  // 发送C请求以启用CRC16模式
+    uart_send_8bit(CRC16); // 发送C请求以启用CRC16模式
     context->flash_addr = FLASH_START_ADDR;
     context->buffer_offset = 0;
     context->session_done = 0;
@@ -169,15 +174,15 @@ static YmodemResult_t Process_File_Header(YmodemContext_t *context)
     {
         // 2. 提取文件头信息：解析文件名和文件大小（Ymodem文件头格式：文件名\0文件大小\0/空格）
         // 2.1 提取文件名：从数据区起始位置读取，直到空字符或达到文件名长度上限
-        int32_t i;                  // 循环计数器
-        uint8_t *file_ptr;          // 文件头解析指针
+        int32_t i; // 循环计数器
+        uint8_t *file_ptr; // 文件头解析指针
         // 2.1.1 初始化指针：指向数据包有效数据起始位置（PACKET_DATA_INDEX=3）
         for (i = 0, file_ptr = context->packet_data_ptr + PACKET_DATA_INDEX;
              (*file_ptr != 0) && (i < FILE_SIZE_LENGTH - 1);)
         {
-            file_name[i++] = *file_ptr++;  // 逐字节复制文件名到全局缓冲区
+            file_name[i++] = *file_ptr++; // 逐字节复制文件名到全局缓冲区
         }
-        file_name[i] = '\0';               // 文件名末尾添加字符串结束符
+        file_name[i] = '\0'; // 文件名末尾添加字符串结束符
 
         // 2.1.2 跳过文件名后的空字符分隔符，指向文件大小起始位置
         file_ptr++;
@@ -188,14 +193,15 @@ static YmodemResult_t Process_File_Header(YmodemContext_t *context)
         {
             context->file_size_str_ptr[i++] = *file_ptr++;
         }
-        context->file_size_str_ptr[i] = '\0';  // 文件大小字符串添加结束符
+        context->file_size_str_ptr[i] = '\0'; // 文件大小字符串添加结束符
 
         // 2.2.2 转换文件大小字符串为整数，存入上下文并同步到全局变量app_size
         Str2Int(context->file_size_str_ptr, &context->file_size);
         app_size = context->file_size;
 
         // 3. 文件大小合法性校验：检查是否超出预擦除空间上限
-        if (context->file_size > (int32_t)context->erased_size) {
+        if (context->file_size > (int32_t) context->erased_size)
+        {
             // 3.1 校验失败：发送双CA（0x18）中止传输，返回文件过大错误
             uart_send_8bit(CA);
             uart_send_8bit(CA);
@@ -205,8 +211,7 @@ static YmodemResult_t Process_File_Header(YmodemContext_t *context)
         // 4. 协议应答：文件头校验通过，发送ACK（0x06）确认 + CRC16（0x43）表示使用CRC校验
         uart_send_8bit(ACK);
         uart_send_8bit(CRC16);
-    }
-    else
+    } else
     {
         // 1.1 空文件名场景：表示Ymodem传输会话结束
         // 1.2 协议应答：发送ACK（0x06）确认结束，返回会话结束成功标识
@@ -217,8 +222,6 @@ static YmodemResult_t Process_File_Header(YmodemContext_t *context)
     // 5. 文件头处理完成：返回成功标识（进入数据传输阶段）
     return YMODEM_RESULT_OK;
 }
-
-
 
 
 /**
@@ -245,11 +248,13 @@ static YmodemResult_t Process_Data_Packet(YmodemContext_t *context, int32_t pack
 
     // 2.4 数据截断：只保留文件剩余的有效数据，丢弃填充的脏数据
     // 2.4.1 剩余文件小于包大小：截断为剩余文件大小，只处理有效部分
-    if (remaining_file < remaining_data && remaining_file > 0) {
+    if (remaining_file < remaining_data && remaining_file > 0)
+    {
         remaining_data = remaining_file;
     }
     // 2.4.2 异常保护：文件已接收完成仍收到数据包，直接置0忽略所有数据
-    else if (remaining_file <= 0) {
+    else if (remaining_file <= 0)
+    {
         remaining_data = 0;
     }
 
@@ -262,7 +267,8 @@ static YmodemResult_t Process_Data_Packet(YmodemContext_t *context, int32_t pack
         uint32_t write_size = (remaining_data < buffer_remaining) ? remaining_data : buffer_remaining;
 
         // 3.3 越界保护：校验本次写入后是否超出预擦除的Flash空间
-        if ((context->flash_addr - FLASH_START_ADDR + context->buffer_offset + write_size) > context->erased_size) {
+        if ((context->flash_addr - FLASH_START_ADDR + context->buffer_offset + write_size) > context->erased_size)
+        {
             // 越界则发送双CA（0x18）中止传输，返回文件过大错误
             uart_send_8bit(CA);
             uart_send_8bit(CA);
@@ -315,7 +321,8 @@ static YmodemResult_t Finalize_Page_Write(YmodemContext_t *context)
         uint32_t aligned_size = ((context->buffer_offset + 3) / 4) * 4;
 
         // 2.2 填充空白区域：对齐后超出原数据的部分用0xFF填充（Flash擦除后默认值）
-        if (aligned_size > context->buffer_offset) {
+        if (aligned_size > context->buffer_offset)
+        {
             memset(context->page_buffer_ptr + context->buffer_offset, 0xFF, aligned_size - context->buffer_offset);
         }
 
@@ -386,10 +393,10 @@ int32_t Ymodem_Receive(uint32_t erased_size)
 
     // 2. 初始化Ymodem上下文：结构体清零，绑定缓冲区指针和预擦除空间大小
     YmodemContext_t context = {0};
-    context.packet_data_ptr = packet_data;    // 绑定数据包缓冲区指针
-    context.file_size_str_ptr = file_size_str;// 绑定文件大小字符串缓冲区指针
-    context.page_buffer_ptr = page_buffer;    // 绑定Flash页缓冲区指针
-    context.erased_size = erased_size;        // 设置Flash预擦除空间大小
+    context.packet_data_ptr = packet_data; // 绑定数据包缓冲区指针
+    context.file_size_str_ptr = file_size_str; // 绑定文件大小字符串缓冲区指针
+    context.page_buffer_ptr = page_buffer; // 绑定Flash页缓冲区指针
+    context.erased_size = erased_size; // 设置Flash预擦除空间大小
 
     // 3. 初始化接收会话：重置会话状态、错误计数、Flash地址等
     Initialize_Receive_Session(&context);
@@ -420,7 +427,7 @@ int32_t Ymodem_Receive(uint32_t erased_size)
                     if (packet_length == -1)
                     {
                         uart_send_8bit(ACK); // 发送ACK（0x06）确认取消
-                        return 0;            // 返回0表示传输取消
+                        return 0; // 返回0表示传输取消
                     }
                     // 5.2.3 分支2：文件传输结束（packet_length=0，EOT指令触发）
                     else if (packet_length == 0)
@@ -429,7 +436,8 @@ int32_t Ymodem_Receive(uint32_t erased_size)
 
                         // 5.2.3.1 收尾写入：将缓冲区剩余数据对齐后写入Flash
                         YmodemResult_t finalize_result = Finalize_Page_Write(&context);
-                        if (finalize_result != YMODEM_RESULT_OK) {
+                        if (finalize_result != YMODEM_RESULT_OK)
+                        {
                             return finalize_result; // 写入失败则返回对应错误
                         }
 
@@ -442,23 +450,25 @@ int32_t Ymodem_Receive(uint32_t erased_size)
                         if ((context.packet_data_ptr[PACKET_SEQNO_INDEX] & 0xff) != (context.packets_received & 0xff))
                         {
                             uart_send_8bit(NAK); // 序号错误，发送NAK（0x15）请求重发
-                        }
-                        else
+                        } else
                         {
                             // 5.2.4.2 子分支1：文件头数据包（第一个数据包，序号0）
                             if (context.packets_received == 0)
                             {
                                 // 解析文件头：提取文件名、文件大小并校验空间
                                 YmodemResult_t header_result = Process_File_Header(&context);
-                                if (header_result == YMODEM_RESULT_OK) {
+                                if (header_result == YMODEM_RESULT_OK)
+                                {
                                     // 检查是否为空文件名（表示整个Ymodem会话结束）
-                                    if (context.packet_data_ptr[PACKET_DATA_INDEX] == 0) {
-                                        context.file_done = 1;    // 标记单文件完成
+                                    if (context.packet_data_ptr[PACKET_DATA_INDEX] == 0)
+                                    {
+                                        context.file_done = 1; // 标记单文件完成
                                         context.session_done = 1; // 标记整个会话完成
                                     }
                                 }
                                 // 文件头处理失败（如文件过大），直接返回错误
-                                else if (header_result != YMODEM_RESULT_OK) {
+                                else if (header_result != YMODEM_RESULT_OK)
+                                {
                                     return header_result;
                                 }
                             }
@@ -467,7 +477,8 @@ int32_t Ymodem_Receive(uint32_t erased_size)
                             {
                                 // 处理数据并写入Flash：含防脏数据、分页写入逻辑
                                 YmodemResult_t data_result = Process_Data_Packet(&context, packet_length);
-                                if (data_result != YMODEM_RESULT_OK) {
+                                if (data_result != YMODEM_RESULT_OK)
+                                {
                                     return data_result; // 写入失败则返回对应错误
                                 }
 
@@ -489,7 +500,8 @@ int32_t Ymodem_Receive(uint32_t erased_size)
                 default: // 其他错误（超时/CRC失败/序号错误等）
                     // 处理错误并重试：累加错误计数，判断是否超限
                     YmodemResult_t error_result = Handle_Error_Condition(&context);
-                    if (error_result != YMODEM_RESULT_OK) {
+                    if (error_result != YMODEM_RESULT_OK)
+                    {
                         return error_result; // 错误超限则返回对应错误
                     }
                     break;
@@ -498,5 +510,5 @@ int32_t Ymodem_Receive(uint32_t erased_size)
     }
 
     // 6. 整个Ymodem会话完成：返回接收的文件总大小
-    return (int32_t)context.file_size;
+    return (int32_t) context.file_size;
 }

@@ -7,7 +7,7 @@
 
 #include "stdint.h"
 #include "stddef.h"
-#include "Ymodem_port.h"
+
 // -------------------------- 宏定义（需根据硬件/协议调整） --------------------------
 // Ymodem协议字符定义
 #define SOH             0x01    // 128字节数据包起始

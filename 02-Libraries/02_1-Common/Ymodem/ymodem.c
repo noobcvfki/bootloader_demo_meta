@@ -497,7 +497,8 @@ int32_t Ymodem_Receive(uint32_t erased_size)
                     uart_send_8bit(CA);
                     return YMODEM_ERROR_SENDER_ABORT;
 
-                default: // 其他错误（超时/CRC失败/序号错误等）
+                default: {
+                    // 其他错误（超时/CRC失败/序号错误等）
                     // 处理错误并重试：累加错误计数，判断是否超限
                     YmodemResult_t error_result = Handle_Error_Condition(&context);
                     if (error_result != YMODEM_RESULT_OK)
@@ -505,6 +506,7 @@ int32_t Ymodem_Receive(uint32_t erased_size)
                         return error_result; // 错误超限则返回对应错误
                     }
                     break;
+                }
             }
         }
     }

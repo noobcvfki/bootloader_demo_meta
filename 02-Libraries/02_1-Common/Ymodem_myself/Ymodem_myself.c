@@ -31,7 +31,7 @@ uint16_t Calculate_CRC16(const uint8_t *data, size_t length) {
   return crc;
 }
 
-static YmodemResult Receive_Packet(uint8_t *data, int32_t *length, uint32_t timeout)
+static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t timeout)
 {
   uint16_t i = 0, packet_size = 0;
   uint8_t c = 0;
@@ -113,7 +113,7 @@ int32_t Ymodem_Receive(uint32_t erased_size)
     {
         for (packets_received = 0, file_done = 0; ;)
         {
-            YmodemResult result = Receive_Packet(packet_data, &packet_length, NAK_TIMEOUT);
+            YmodemResult_t result = Receive_Packet(packet_data, &packet_length, NAK_TIMEOUT);
             switch (result)
             {
             case YMODEM_RESULT_OK:

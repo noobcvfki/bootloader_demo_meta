@@ -30,6 +30,10 @@
 #include "Debug.h"
 #include "DWT_delay.h"
 #include "Flash.h"
+#include "Ymodem.h"
+#include "W24Q64xxx_driver.h"
+#include "elog.h"
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -62,6 +66,10 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 // sfud_flash* W24Q64_Handle = NULL;
+// 外部Flash句柄（在Flash.c中定义）
+extern BSP_W24Q64xx_Handle_t W24Q64xx_Handle;
+
+#define LOG_TAG "main"
 /* USER CODE END 0 */
 
 /**
@@ -97,7 +105,91 @@ int main(void)
   /* USER CODE BEGIN 2 */
   DWT_Delay_Init();
   user_debug_init();
-  Flash_init();
+  
+  // ==================== Flash初始化与Ymodem接收流程 ====================
+  log_i("============ Flash & Ymodem Test Start ============");
+  
+  // 1. Flash初始化
+  log_i("Step 1: Initializing Flash...");
+  uint8_t flash_ret = Flash_init();
+  if (flash_ret != FLASH_OK) {
+    log_e("Flash initialization failed! Error code: %d", flash_ret);
+    Error_Handler();
+  }
+  log_i("Flash initialization SUCCESS");
+  
+  // 2. 擦除Flash区域（从0x000000开始擦除128KB空间，即4个32KB块）
+  log_i("Step 2: Erasing Flash region...");
+  uint32_t erase_start_addr = 0x000000;  // 起始地址
+  uint32_t erase_size = 128 * 1024;      // 擦除128KB（4个32KB块）
+  
+  // 擦除4个连续的32KB块
+  for (uint32_t i = 0; i < 4; i++) {
+    uint32_t block_addr = erase_start_addr + (i * 0x8000);  // 32KB = 0x8000
+    log_i("Erasing 32KB block at address: 0x%06lX", block_addr);
+    flash_status_t erase_ret = W25Qx_Erase_32KBlock(W24Q64xx_Handle, block_addr);
+    if (erase_ret != FLASH_OK) {
+      log_e("Flash erase failed at 0x%06lX! Error code: %d", block_addr, erase_ret);
+      Error_Handler();
+    }
+  }
+  log_i("Flash erase SUCCESS - Total erased: %lu bytes", erase_size);
+  
+  // 3. 设置Flash读写位置（Ymodem内部会从FLASH_START_ADDR开始写入）
+  log_i("Step 3: Flash write position set to: 0x%06X", FLASH_START_ADDR);
+  log_i("Ready to receive data via Ymodem protocol...");
+  
+  // 4. 进入Ymodem接收状态
+  log_i("Step 4: Starting Ymodem receive...");
+  log_w("Please send file via Ymodem protocol now!");
+  
+  int32_t received_size = Ymodem_Receive(erase_size);
+  
+  // 5. 打印接收结果
+  log_i("============ Ymodem Receive Complete ============");
+  if (received_size > 0) {
+    log_i("SUCCESS! Received %ld bytes (%.2f KB)", 
+          received_size, (float)received_size / 1024.0f);
+    log_i("Data written to Flash address: 0x%06X - 0x%06lX", 
+          FLASH_START_ADDR, FLASH_START_ADDR + received_size - 1);
+  } else {
+    // 错误码处理（参考Ymodem.h中的YmodemResult_t枚举）
+    log_e("Ymodem receive FAILED! Error code: %ld", received_size);
+    switch (received_size) {
+      case -1:  // YMODEM_ERROR_TIMEOUT
+        log_e("Error: Timeout or reception error");
+        break;
+      case -2:  // YMODEM_ERROR_FLASH_ERASE_FAILED
+        log_e("Error: Flash erase failed");
+        break;
+      case -3:  // YMODEM_USER_ABORT
+        log_e("Error: User aborted transmission");
+        break;
+      case -4:  // YMODEM_ERROR_FLASH_WRITE_FAILED
+        log_e("Error: Flash write failed");
+        break;
+      case -5:  // YMODEM_ERROR_FILE_TOO_LARGE
+        log_e("Error: File size exceeds erased space");
+        break;
+      case -6:  // YMODEM_ERROR_SENDER_ABORT
+        log_e("Error: Sender aborted transmission");
+        break;
+      case -7:  // YMODEM_ERROR_FILE_SIZE_EXCEEDS_FLASH
+        log_e("Error: File size exceeds total Flash capacity");
+        break;
+      case -8:  // YMODEM_ERROR_CRC
+        log_e("Error: CRC check failed");
+        break;
+      case 0:
+        log_w("No data received or transmission cancelled");
+        break;
+      default:
+        log_e("Unknown error code");
+        break;
+    }
+  }
+  log_i("====================================================\n");
+  
   /* USER CODE END 2 */
 
   /* Infinite loop */

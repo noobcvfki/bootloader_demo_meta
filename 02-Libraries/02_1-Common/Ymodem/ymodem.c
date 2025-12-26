@@ -1,5 +1,8 @@
 #include "Ymodem.h"
 #include "string.h"
+#include "elog.h"  // 添加日志支持
+
+#define LOG_TAG "Ymodem"
 
 char file_name[FILE_NAME_LENGTH]; // 存储接收的文件名
 int32_t app_size = 0; // 存储文件大小
@@ -33,19 +36,15 @@ void Str2Int(uint8_t *str, int32_t *size)
 }
 
 // 计算CRC16校验值
-uint16_t Calculate_CRC16(const uint8_t *data, size_t length)
-{
-    uint16_t crc = 0x0000; // 初始值通常为 0x0000 (Ymodem) 或 0xFFFF
-    for (size_t i = 0; i < length; i++)
-    {
-        crc ^= (uint16_t) data[i] << 8;
-        for (int j = 0; j < 8; j++)
-        {
-            if (crc & 0x8000)
-            {
+// 正确的 CRC 计算函数
+uint16_t Calculate_CRC16(const uint8_t *data, size_t length) {
+    uint16_t crc = 0x0000;
+    for (size_t i = 0; i < length; i++) {
+        crc ^= (uint16_t)data[i] << 8;
+        for (int j = 0; j < 8; j++) {
+            if (crc & 0x8000) {
                 crc = (crc << 1) ^ 0x1021;
-            } else
-            {
+            } else {
                 crc <<= 1;
             }
         }
@@ -53,12 +52,11 @@ uint16_t Calculate_CRC16(const uint8_t *data, size_t length)
     return crc;
 }
 
-
 /**
  * @brief  接收Ymodem协议单个数据包并完成解包、校验
  * @param  data: 存储接收到的数据包内容的缓冲区指针
  * @param  length: 输出参数，返回有效数据长度（正常为数据包大小；中止时为-1）
- * @param  timeout: 串口接收超时时间（单位：ms）
+ * @param  timeout: 串口接收超时时间（单位：ms）- 用于等待包头
  * @retval YmodemResult_t: 解包结果（成功/超时/用户中止/错误）
  * @note   核心流程：解析包头标识→接收数据包内容→校验序号+CRC→返回结果
  */
@@ -70,8 +68,9 @@ static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t ti
 
     // 1. 解析包头标识：读取第一个字节作为包头，判断数据包类型
     // 1.1 读取包头标识字节，超时则返回超时错误
-    if (uart_receive_8bit(&c, timeout) != 0)
+    if (uart_receive_8bit(&c, timeout) != 0) // Use the main timeout for the header
     {
+        // DEBUG_LOG("Failed to receive header byte (timeout=%u ms)", timeout);
         return YMODEM_ERROR_TIMEOUT;
     }
 
@@ -85,67 +84,92 @@ static YmodemResult_t Receive_Packet(uint8_t *data, int32_t *length, uint32_t ti
             packet_size = PACKET_1K_SIZE; // PACKET_1K_SIZE = 1024
             break;
         case EOT: // 包头标识为EOT（0x04）：表示发送方数据传输结束
+            // DEBUG_LOG("Received EOT packet header.");
             return YMODEM_RESULT_OK; // 无数据需接收，直接返回成功
         case CA: // 包头标识为CA（0x18）：表示接收方请求中止传输（需二次确认）
             // 1.2.1 读取第二个CA字符，确认中止指令
-            if ((uart_receive_8bit(&c, timeout) == 0) && (c == CA))
+            // Use the shorter timeout for the second CA byte within this specific sequence
+            if ((uart_receive_8bit(&c, BYTE_RECEIVE_TIMEOUT_MS) == 0) && (c == CA))
             {
                 *length = -1; // 标记为“中止传输”状态
+                // DEBUG_LOG("Received double CA, transmission aborted by sender.");
                 return YMODEM_RESULT_OK;
             } else
             {
+                // DEBUG_LOG("Expected second CA byte after first CA, but didn't get it (timeout=%u ms).", BYTE_RECEIVE_TIMEOUT_MS);
                 return YMODEM_ERROR_TIMEOUT; // 二次确认超时，返回超时错误
             }
         case ABORT1: // 包头标识为ABORT1（0x41/'A'）：用户主动中止传输
         case ABORT2: // 包头标识为ABORT2（0x61/'a'）：用户主动中止传输
+            // DEBUG_LOG("Received user abort signal (%c).", c);
             return YMODEM_USER_ABORT; // 返回用户中止错误
         default: // 包头标识为未知字符：判定为超时/无效包
+            // DEBUG_LOG("Received invalid header byte: 0x%02X.", c);
             return YMODEM_ERROR_TIMEOUT;
     }
 
     // 2. 接收数据包内容：将包头存入缓冲区，再接收剩余数据包字节
     // 2.1 存储包头标识到数据缓冲区首地址
     data[0] = c;
+    // DEBUG_LOG("Received valid header byte: 0x%02X, expecting packet size: %u", c, packet_size);
 
     // 2.2 接收数据包剩余内容（包含序号、反序序号、数据、CRC）
     //     循环条件说明：packet_size=有效数据长度，PACKET_OVERHEAD=5（序号2+反序序号1+CRC2）
-    //     总接收长度 = 1(包头) + packet_size + 5(开销)
+    //     总接收长度 = 1(包头) + packet_size + 5(开销) = packet_size + 6
+    //     循环从 i=1 开始，需要接收 packet_size + PACKET_OVERHEAD (5) 个字节
     for (i = 1; i <= (packet_size + PACKET_OVERHEAD); i++)
     {
-        // 2.2.1 逐个字节接收，超时则返回超时错误（触发重发）
-        if (uart_receive_8bit(data + i, timeout) != 0)
+        // 2.2.1 逐个字节接收，使用较短的单字节超时时间，超时则返回超时错误（触发重发）
+        if (uart_receive_8bit(data + i, BYTE_RECEIVE_TIMEOUT_MS) != 0) // Use shorter timeout here
         {
+            // DEBUG_LOG("Failed to receive byte at index %u within packet (timeout=%u ms).", i, BYTE_RECEIVE_TIMEOUT_MS);
+            // The sending side likely stopped sending or there's a gap longer than BYTE_RECEIVE_TIMEOUT_MS
+            // Return timeout to signal failure for this packet attempt
             return YMODEM_ERROR_TIMEOUT;
         }
+        // Optional: Add debug log for each received byte if needed for detailed tracing
+        // DEBUG_LOG("Received byte at index %u: 0x%02X", i, data[i]);
     }
+    // DEBUG_LOG("Successfully received all %u bytes of packet content.", packet_size + PACKET_OVERHEAD);
 
     // 3. 数据包校验：验证序号合法性 + CRC完整性
     // 3.1 校验数据包序号：序号与反序序号需满足 (序号 ^ 0xff) == 反序序号
     //     PACKET_SEQNO_INDEX = 1（序号字节位置），PACKET_SEQNO_COMP_INDEX = 2（反序序号字节位置）
     if (data[PACKET_SEQNO_INDEX] != ((data[PACKET_SEQNO_COMP_INDEX] ^ 0xff) & 0xff))
     {
+        // DEBUG_LOG("Sequence number check failed: seq=0x%02X, comp_seq=0x%02X", data[PACKET_SEQNO_INDEX], data[PACKET_SEQNO_COMP_INDEX]);
         return YMODEM_ERROR_TIMEOUT; // 序号校验失败，返回超时触发重发
     }
-
+    // DEBUG_LOG("Sequence number check passed.");
+    // 在Receive_Packet函数中添加
+    log_d("计算CRC的数据（128字节）：");
+    for(int i = 0; i < 128; i++) {
+        if(i % 16 == 0) log_d("\n");
+        log_d("%02X ", data[PACKET_DATA_INDEX + i]);
+    }
+    log_d("\n");
     // 3.2 计算接收数据的CRC16校验值
     //     PACKET_DATA_INDEX = 3（有效数据起始位置）
     uint16_t calculated_crc = Calculate_CRC16(&data[PACKET_DATA_INDEX], packet_size);
     // 3.3 提取数据包中携带的CRC16校验值（高位在后，低位在前）
     //     CRC存储位置：packet_size+3（低字节）、packet_size+4（高字节）
-    uint16_t received_crc = (uint16_t) data[packet_size + 3] | ((uint16_t) data[packet_size + 4] << 8);
-
+    uint16_t received_crc = (((uint16_t) data[packet_size + 4]) | ((uint16_t) data[packet_size + 3])<<8);
+    log_d("calculated_crc = 0x%04X", calculated_crc);
+    log_d("received_crc = 0x%04X", received_crc);
     // 3.4 对比计算CRC与接收CRC：校验数据完整性
     if (calculated_crc != received_crc)
     {
+        // DEBUG_LOG("CRC check failed: calculated=0x%04X, received=0x%04X", calculated_crc, received_crc);
         // CRC校验失败，返回超时错误让外层循环发送NAK请求重发
         return YMODEM_ERROR_TIMEOUT;
     }
+    // DEBUG_LOG("CRC check passed.");
 
     // 4. 解包完成：设置有效数据长度，返回成功
     *length = packet_size; // 输出有效数据长度（128/1024字节）
+    // DEBUG_LOG("Packet reception and validation successful. Data length: %d", *length);
     return YMODEM_RESULT_OK;
 }
-
 // 初始化接收会话
 static void Initialize_Receive_Session(YmodemContext_t *context)
 {

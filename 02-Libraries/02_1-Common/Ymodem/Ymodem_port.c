@@ -41,25 +41,53 @@ uint8_t uart_send_8bit(uint8_t byte) {
  * @retval 0: 成功, 1: 超时失败
  */
 uint8_t uart_receive_8bit(uint8_t *receive_data, uint32_t timeout) {
-    uint32_t tickstart = HAL_GetTick();
-    
     // 参数检查
-    if (receive_data == NULL) {
-        return 1;
+    if (receive_data == NULL)
+    {
+        return 1; // 参数错误，返回超时失败
     }
-    
-    // 等待接收数据或超时
-    while (!LL_USART_IsActiveFlag_RXNE(USART1)) {
-        // 检查超时
-        if ((HAL_GetTick() - tickstart) > timeout) {
-            return 1;  // 超时
+
+    uint32_t start_time = HAL_GetTick();
+    uint8_t ret = 1; // 默认超时失败
+
+    // 清除可能存在的错误标志
+    if (LL_USART_IsActiveFlag_PE(USART1) ||
+        LL_USART_IsActiveFlag_FE(USART1) ||
+        LL_USART_IsActiveFlag_NE(USART1) ||
+        LL_USART_IsActiveFlag_ORE(USART1))
+    {
+        LL_USART_ClearFlag_PE(USART1);
+        LL_USART_ClearFlag_FE(USART1);
+        LL_USART_ClearFlag_NE(USART1);
+        LL_USART_ClearFlag_ORE(USART1);
+    }
+
+    // 轮询等待接收数据或超时
+    while (1)
+    {
+        // 检查是否接收到数据
+        if (LL_USART_IsActiveFlag_RXNE(USART1))
+        {
+            // 读取8位接收数据
+            *receive_data = LL_USART_ReceiveData8(USART1);
+            // 清除RXNE标志
+            // LL_USART_ClearFlag_RXNE(USART1);
+            ret = 0; // 接收成功
+            break;
         }
+
+        // 检查是否超时
+        if ((HAL_GetTick() - start_time) >= timeout)
+        {
+            ret = 1; // 超时失败
+            break;
+        }
+
+        // 可选：添加短暂延时，降低CPU占用率
+        // for(uint32_t i=0; i<100; i++);
     }
-    
-    // 读取接收到的数据
-    *receive_data = LL_USART_ReceiveData8(USART1);
-    
-    return 0;  // 成功
+
+    return ret;
 }
 
 /**

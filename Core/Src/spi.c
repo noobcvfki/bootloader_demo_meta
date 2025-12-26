@@ -69,7 +69,8 @@ void MX_SPI1_Init(void)
   LL_SPI_Init(SPI1, &SPI_InitStruct);
   LL_SPI_SetStandard(SPI1, LL_SPI_PROTOCOL_MOTOROLA);
   /* USER CODE BEGIN SPI1_Init 2 */
-
+  /* 使能SPI外设 - 必须在配置完成后启用 */
+  LL_SPI_Enable(SPI1);
   /* USER CODE END SPI1_Init 2 */
 
 }
@@ -86,10 +87,12 @@ uint8_t spi_ll_send_byte(uint8_t data) {
     while (!LL_SPI_IsActiveFlag_TXE(SPI1));
     /* 发送字节 */
     LL_SPI_TransmitData8(SPI1, data);
-    /* 等待传输完成 */
+    /* 等待传输完成（接收缓冲区有数据） */
     while (!LL_SPI_IsActiveFlag_RXNE(SPI1));
-    /* 读取接收缓冲区（清除RXNE标志） */
+    /* 读取接收缓冲区（清除RXNE标志，全双工模式必须读取） */
     LL_SPI_ReceiveData8(SPI1);
+    /* 等待SPI总线空闲（传输完全完成） */
+    while (LL_SPI_IsActiveFlag_BSY(SPI1));
     /* 检查是否有错误 */
     if (LL_SPI_IsActiveFlag_OVR(SPI1) || LL_SPI_IsActiveFlag_MODF(SPI1) || LL_SPI_IsActiveFlag_CRCERR(SPI1)) {
         /* 清除错误标志 */

@@ -43,7 +43,8 @@
 #define FLASH_ALL_SIZE     0x800000 // W25Q64总大小（8MB）
 
 // 全局变量
-
+// 定义接收单个字节的内部超时时间（毫秒）
+#define BYTE_RECEIVE_TIMEOUT_MS 100
 
 // 定义Ymodem操作的返回状态枚举
 typedef enum

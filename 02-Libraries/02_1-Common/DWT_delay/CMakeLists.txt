@@ -10,4 +10,5 @@ target_sources(Common_DWT_delay PRIVATE
 
 target_link_libraries(Common_DWT_delay PRIVATE
         stm32cubemx
+        STM32_Drivers
 )

@@ -68,8 +68,10 @@ void SystemClock_Config(void);
 // sfud_flash* W24Q64_Handle = NULL;
 // 外部Flash句柄（在Flash.c中定义）
 extern BSP_W24Q64xx_Handle_t W24Q64xx_Handle;
-
+#ifdef LOG_TAG
+#undef LOG_TAG
 #define LOG_TAG "main"
+#endif
 /* USER CODE END 0 */
 
 /**

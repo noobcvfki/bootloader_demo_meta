@@ -33,7 +33,7 @@
 #include "Ymodem.h"
 #include "W24Q64xxx_driver.h"
 #include "elog.h"
-#include <stdio.h>
+#include "stdint.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/

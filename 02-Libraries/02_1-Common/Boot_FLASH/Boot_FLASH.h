@@ -7,7 +7,7 @@
 // 优先包含HAL核心定义，确保基础类型和宏先被定义
 // #include "stm32f4xx_hal_def.h"
 // // 包含HAL FLASH相关头文件，复用标准宏定义
-// #include "stm32f4xx_hal_flash.h"
+#include "stm32f4xx_hal_flash.h"
 // #include "stm32f4xx_hal_flash_ex.h"
 
 // STM32F411xE FLASH分区定义（适配1MB FLASH）

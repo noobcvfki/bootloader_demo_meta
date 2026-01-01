@@ -2,6 +2,7 @@
 // Created by capting on 2025/12/26.
 // Boot Flash Driver for STM32F411CEU6
 // Using register-level operations (not HAL)
+// STM32F411CEU6 Flash驱动程序实现 - 使用寄存器级操作（不使用HAL库）
 //
 
 #include "Boot_FLASH.h"
@@ -10,14 +11,20 @@
 #include "stm32f4xx.h"
 #include "stm32f411xe.h"
 
+//*****************************************************************************//
 //******************************** Includes *********************************//
-//---------------------------------------------------------------------------//
+//*****************************************************************************//
+//*****************************************************************************//
 //********************************* define **********************************//
+//*****************************************************************************//
+//*****************************************************************************//
+// 日志配置宏定义
+//*****************************************************************************//
 #ifdef LOG_TAG
     #undef LOG_TAG
-    #define LOG_TAG "boot_flash"
+    #define LOG_TAG "boot_flash"  //* 设置日志标签
 #else
-    #define LOG_TAG "boot_flash"
+    #define LOG_TAG "boot_flash"  //* 设置日志标签
 #endif
 
 #ifdef DEBUG
@@ -29,14 +36,20 @@
 
 #undef DEBUG
 
+//*****************************************************************************//
+// 日志输出宏定义
+//*****************************************************************************//
 #ifdef DEBUG
-    #define DEBUG_LOG(x,...)   log_d(x,##__VA_ARGS__)
-    #define ERROR_LOG(x,...)   log_e(x,##__VA_ARGS__)
+    #define DEBUG_LOG(x,...)   log_d(x,##__VA_ARGS__)  //* 调试日志输出
+    #define ERROR_LOG(x,...)   log_e(x,##__VA_ARGS__)  //* 错误日志输出
 #else
-    #define DEBUG_LOG(x,...)    do { (void)0; } while(0)
-    #define ERROR_LOG(x,...)    do { (void)0; } while(0)
+    #define DEBUG_LOG(x,...)    do { (void)0; } while(0)  //* 调试日志（Release模式为空）
+    #define ERROR_LOG(x,...)    do { (void)0; } while(0)  //* 错误日志（Release模式为空）
 #endif
 
+//*****************************************************************************//
+// 参数检查宏定义
+//*****************************************************************************//
 #define NULL_CHECK(x) do{                                     \
                             if(NULL == x){                    \
                                 ERROR_LOG("check null ptr");  \
@@ -51,84 +64,109 @@
                             }                                 \
                          }while (0)
 
-#define CRITICAL_ENABLE()  p_flash->p_critical->critical_enable()
-#define CRITICAL_DISABLE() p_flash->p_critical->critical_disable()
-#define DELAY_MS(ms)       p_flash->p_os_yield->delay_ms(ms)
+//*****************************************************************************//
+// 临界区和延时宏定义
+//*****************************************************************************//
+#define CRITICAL_ENABLE()  p_flash->p_critical->critical_enable()  //* 进入临界区
+#define CRITICAL_DISABLE() p_flash->p_critical->critical_disable() //* 退出临界区
+#define DELAY_MS(ms)       p_flash->p_os_yield->delay_ms(ms)       //* 延时函数
 
-//* Flash register addresses (from STM32F4xx.h)
-#define FLASH_REG_BASE          0x40023C00UL
-#define FLASH_KEYR              (*((volatile uint32_t*)(FLASH_REG_BASE + 0x04UL)))
-#define FLASH_SR                (*((volatile uint32_t*)(FLASH_REG_BASE + 0x0CUL)))
-#define FLASH_CR                (*((volatile uint32_t*)(FLASH_REG_BASE + 0x10UL)))
-#define FLASH_OPTCR             (*((volatile uint32_t*)(FLASH_REG_BASE + 0x14UL)))
-#define FLASH_ACR               (*((volatile uint32_t*)(FLASH_REG_BASE + 0x00UL)))
+//*****************************************************************************//
+// Flash寄存器地址定义（来自STM32F4xx.h）
+//*****************************************************************************//
+#define FLASH_REG_BASE          0x40023C00UL  //* Flash寄存器基地址
+#define FLASH_KEYR              (*((volatile uint32_t*)(FLASH_REG_BASE + 0x04UL)))  //* Flash密钥寄存器
+#define FLASH_SR                (*((volatile uint32_t*)(FLASH_REG_BASE + 0x0CUL)))  //* Flash状态寄存器
+#define FLASH_CR                (*((volatile uint32_t*)(FLASH_REG_BASE + 0x10UL)))  //* Flash控制寄存器
+#define FLASH_OPTCR             (*((volatile uint32_t*)(FLASH_REG_BASE + 0x14UL)))  //* Flash选项控制寄存器
+#define FLASH_ACR               (*((volatile uint32_t*)(FLASH_REG_BASE + 0x00UL)))  //* Flash访问控制寄存器
 
-#define FLASH_SR_ALL_ERRORS     (FLASH_SR_OPERR | FLASH_SR_WRPERR | FLASH_SR_PGAERR | FLASH_SR_PGPERR | FLASH_SR_PGSERR)
+//*****************************************************************************//
+// Flash状态标志宏定义
+//*****************************************************************************//
+#define FLASH_SR_ALL_ERRORS     (FLASH_SR_OPERR | FLASH_SR_WRPERR | FLASH_SR_PGAERR | FLASH_SR_PGPERR | FLASH_SR_PGSERR)  //* 所有错误标志位
 
-#define FLASH_IS_LOCKED()       (FLASH_CR & FLASH_CR_LOCK)
-#define FLASH_IS_BUSY()         (FLASH_SR & FLASH_SR_BSY)
+#define FLASH_IS_LOCKED()       (FLASH_CR & FLASH_CR_LOCK)  //* 检查Flash是否锁定
+#define FLASH_IS_BUSY()         (FLASH_SR & FLASH_SR_BSY)   //* 检查Flash是否忙
+//*****************************************************************************//
 //********************************* define **********************************//
-//---------------------------------------------------------------------------//
+//*****************************************************************************//
+//*****************************************************************************//
 //******************************** Function *********************************//
+//*****************************************************************************//
 
 /**
- * @brief Clear all Flash error flags
+ * @brief 清除所有Flash错误标志
+ * @note 通过向状态寄存器写入1来清除相应的错误标志位
  */
 static void flash_clear_errors(void)
 {
-    FLASH_SR |= FLASH_SR_ALL_ERRORS;
+    FLASH_SR |= FLASH_SR_ALL_ERRORS;  //* 清除所有错误标志
 }
 
 /**
- * @brief Wait for Flash operation to complete
- * @param p_flash Pointer to flash driver structure
- * @return in_flash_status_t
+ * @brief 等待Flash操作完成
+ * @param p_flash Flash驱动结构体指针
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK Flash操作完成且无错误
+ * @retval INFLASH_ERRORTIMEOUT 等待超时
+ * @retval INFLASH_ERROR Flash操作发生错误
+ * @note 使用轮询方式等待Flash忙标志清除，同时检查超时和错误标志
  */
 static in_flash_status_t flash_wait_ready(inter_flash_driver_t* p_flash)
 {
-    uint32_t timeout = FLASH_TIMEOUT_VALUE;
+    uint32_t timeout = FLASH_TIMEOUT_VALUE;  //* 初始化超时计数器
 
+    //* 等待Flash忙标志清除（BSY位为0）
     while (FLASH_IS_BUSY() && (timeout > 0))
     {
-        timeout--;
+        timeout--;  //* 超时计数递减
     }
 
+    //* 检查是否超时
     if (timeout == 0)
     {
         ERROR_LOG("flash wait timeout");
         return INFLASH_ERRORTIMEOUT;
     }
 
-    //* Check for errors
+    //* 检查是否有错误标志
     if (FLASH_SR & FLASH_SR_ALL_ERRORS)
     {
         ERROR_LOG("flash error flags: 0x%08X", FLASH_SR);
         return INFLASH_ERROR;
     }
 
-    return INFLASH_OK;
+    return INFLASH_OK;  //* 操作成功完成
 }
 
 /**
- * @brief Unlock Flash control register
- * @param p_flash Pointer to flash driver structure
- * @return in_flash_status_t
+ * @brief 解锁Flash控制寄存器
+ * @param p_flash Flash驱动结构体指针
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 解锁成功
+ * @retval INFLASH_ERROR 解锁失败
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 必须按顺序写入KEY1和KEY2两个密钥才能解锁Flash
  */
 static in_flash_status_t flash_unlock(inter_flash_driver_t* p_flash)
 {
     NULL_CHECK(p_flash);
 
+    //* 检查Flash是否已经解锁
     if (!FLASH_IS_LOCKED())
     {
         DEBUG_LOG("flash already unlocked");
         return INFLASH_OK;
     }
 
+    //* 在临界区内写入解锁密钥（防止中断干扰）
     CRITICAL_ENABLE();
-    FLASH_KEYR = FLASH_KEY1;
-    FLASH_KEYR = FLASH_KEY2;
+    FLASH_KEYR = FLASH_KEY1;  //* 写入密钥1
+    FLASH_KEYR = FLASH_KEY2;  //* 写入密钥2
     CRITICAL_DISABLE();
 
+    //* 验证解锁是否成功
     if (FLASH_IS_LOCKED())
     {
         ERROR_LOG("flash unlock failed");
@@ -143,16 +181,20 @@ NULL_ERROR:
 }
 
 /**
- * @brief Lock Flash control register
- * @param p_flash Pointer to flash driver structure
- * @return in_flash_status_t
+ * @brief 锁定Flash控制寄存器
+ * @param p_flash Flash驱动结构体指针
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 锁定成功
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 锁定后无法进行写入和擦除操作，直到重新解锁
  */
 static in_flash_status_t flash_lock(inter_flash_driver_t* p_flash)
 {
     NULL_CHECK(p_flash);
 
+    //* 在临界区内设置LOCK位（防止中断干扰）
     CRITICAL_ENABLE();
-    FLASH_CR |= FLASH_CR_LOCK;
+    FLASH_CR |= FLASH_CR_LOCK;  //* 设置LOCK位
     CRITICAL_DISABLE();
 
     DEBUG_LOG("flash lock success");
@@ -163,10 +205,15 @@ NULL_ERROR:
 }
 
 /**
- * @brief Erase specified Flash sector
- * @param p_flash Pointer to flash driver structure
- * @param sector Sector number to erase
- * @return in_flash_status_t
+ * @brief 擦除指定的Flash扇区
+ * @param p_flash Flash驱动结构体指针
+ * @param sector 要擦除的扇区号（0-7）
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 擦除成功
+ * @retval INFLASH_ERROR 擦除失败
+ * @retval INFLASH_ERRORTIMEOUT 擦除超时
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 擦除操作会将扇区所有数据置为0xFF，必须先解锁Flash
  */
 static in_flash_status_t flash_erase_sector(inter_flash_driver_t* p_flash,
                                              flash_sector_t sector)
@@ -175,6 +222,7 @@ static in_flash_status_t flash_erase_sector(inter_flash_driver_t* p_flash,
 
     NULL_CHECK(p_flash);
 
+    //* 检查扇区号是否有效
     if (sector > FLASH_SECTOR_7)
     {
         ERROR_LOG("invalid sector number: %d", sector);
@@ -183,30 +231,30 @@ static in_flash_status_t flash_erase_sector(inter_flash_driver_t* p_flash,
 
     DEBUG_LOG("erase sector %d start", sector);
 
-    //* Wait for Flash to be ready
+    //* 等待Flash准备就绪
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Clear errors
+    //* 清除错误标志
     flash_clear_errors();
 
-    //* Set sector erase mode and select sector
-    FLASH_CR &= ~FLASH_CR_MER;
-    FLASH_CR |= FLASH_CR_SER;
-    FLASH_CR &= ~FLASH_CR_SNB_Msk;
-    FLASH_CR |= ((uint32_t)sector << FLASH_CR_SNB_Pos);
+    //* 设置扇区擦除模式并选择扇区
+    FLASH_CR &= ~FLASH_CR_MER;            //* 清除批量擦除位
+    FLASH_CR |= FLASH_CR_SER;             //* 设置扇区擦除位
+    FLASH_CR &= ~FLASH_CR_SNB_Msk;        //* 清除扇区选择位
+    FLASH_CR |= ((uint32_t)sector << FLASH_CR_SNB_Pos);  //* 设置要擦除的扇区号
 
-    //* Start erase operation
-    FLASH_CR |= FLASH_CR_STRT;
+    //* 启动擦除操作
+    FLASH_CR |= FLASH_CR_STRT;            //* 设置启动位
     CRITICAL_DISABLE();
 
-    //* Wait for erase to complete
+    //* 等待擦除操作完成
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Clear SER bit
+    //* 清除扇区擦除位
     FLASH_CR &= ~FLASH_CR_SER;
     CRITICAL_DISABLE();
 
@@ -223,9 +271,15 @@ NULL_ERROR:
 }
 
 /**
- * @brief Mass erase all Flash sectors
- * @param p_flash Pointer to flash driver structure
- * @return in_flash_status_t
+ * @brief 批量擦除所有Flash扇区
+ * @param p_flash Flash驱动结构体指针
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 批量擦除成功
+ * @retval INFLASH_ERROR 批量擦除失败
+ * @retval INFLASH_ERRORTIMEOUT 批量擦除超时
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @warning 此操作会擦除整个Flash存储器，请谨慎使用！
+ * @note 擦除时间较长（约几秒），建议在Bootloader阶段使用
  */
 static in_flash_status_t flash_mass_erase(inter_flash_driver_t* p_flash)
 {
@@ -235,28 +289,28 @@ static in_flash_status_t flash_mass_erase(inter_flash_driver_t* p_flash)
 
     DEBUG_LOG("mass erase start");
 
-    //* Wait for Flash to be ready
+    //* 等待Flash准备就绪
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Clear errors
+    //* 清除错误标志
     flash_clear_errors();
 
-    //* Set mass erase mode
-    FLASH_CR &= ~FLASH_CR_SER;
-    FLASH_CR |= FLASH_CR_MER;
+    //* 设置批量擦除模式
+    FLASH_CR &= ~FLASH_CR_SER;  //* 清除扇区擦除位
+    FLASH_CR |= FLASH_CR_MER;   //* 设置批量擦除位
 
-    //* Start mass erase
-    FLASH_CR |= FLASH_CR_STRT;
+    //* 启动批量擦除
+    FLASH_CR |= FLASH_CR_STRT;  //* 设置启动位
     CRITICAL_DISABLE();
 
-    //* Wait for erase to complete
+    //* 等待批量擦除完成
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Clear MER bit
+    //* 清除批量擦除位
     FLASH_CR &= ~FLASH_CR_MER;
     CRITICAL_DISABLE();
 
@@ -273,12 +327,20 @@ NULL_ERROR:
 }
 
 /**
- * @brief Write data to Flash
- * @param p_flash Pointer to flash driver structure
- * @param address Destination address
- * @param p_data Pointer to data buffer
- * @param len Length of data in bytes
- * @return in_flash_status_t
+ * @brief 向Flash写入数据
+ * @param p_flash Flash驱动结构体指针
+ * @param address 目标地址（必须字对齐，即4字节对齐）
+ * @param p_data 数据缓冲区指针
+ * @param len 数据长度（字节）
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 写入成功
+ * @retval INFLASH_ERROR 写入失败
+ * @retval INFLASH_ERRORTIMEOUT 写入超时
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 
+ *   - 使用字编程（32位）方式
+ *   - 写入前必须先擦除目标区域（Flash只能从1编程为0）
+ *   - 地址必须字对齐（address % 4 == 0）
  */
 static in_flash_status_t flash_write(inter_flash_driver_t* p_flash,
                                      uint32_t address,
@@ -287,27 +349,28 @@ static in_flash_status_t flash_write(inter_flash_driver_t* p_flash,
 {
     in_flash_status_t ret = INFLASH_OK;
     uint32_t i;
-    uint32_t* p_dest = (uint32_t*)address;
-    uint32_t* p_src = (uint32_t*)p_data;
-    uint32_t word_count = (len + 3) / 4;
+    uint32_t* p_dest = (uint32_t*)address;  //* 目标地址（字指针）
+    uint32_t* p_src = (uint32_t*)p_data;    //* 源数据（字指针）
+    uint32_t word_count = (len + 3) / 4;    //* 计算需要写入的字数（向上取整）
 
     NULL_CHECK(p_flash);
     NULL_CHECK(p_data);
 
+    //* 检查数据长度
     if (0 == len)
     {
         ERROR_LOG("input len is 0");
         return INFLASH_ERRORPARAMETER;
     }
 
-    //* Check if address is in Flash memory range
+    //* 检查地址是否在Flash存储范围内（STM32F411CEU6有512KB Flash）
     if (address < FLASH_BASE_ADDR || address > (FLASH_BASE_ADDR + 512 * 1024))
     {
         ERROR_LOG("invalid flash address: 0x%08X", address);
         return INFLASH_ERRORPARAMETER;
     }
 
-    //* Check if address is word-aligned
+    //* 检查地址是否字对齐
     if (address & 0x3)
     {
         ERROR_LOG("address not word-aligned: 0x%08X", address);
@@ -316,27 +379,27 @@ static in_flash_status_t flash_write(inter_flash_driver_t* p_flash,
 
     DEBUG_LOG("flash write to 0x%08X, len %d bytes", address, len);
 
-    //* Wait for Flash to be ready
+    //* 等待Flash准备就绪
     ret = flash_wait_ready(p_flash);
 
     CRITICAL_ENABLE();
-    //* Clear errors
+    //* 清除错误标志
     flash_clear_errors();
 
-    //* Set programming mode (word programming)
-    FLASH_CR &= ~FLASH_CR_PSIZE_Msk;
-    FLASH_CR |= (FLASH_PROGRAM_SIZE_WORD << FLASH_CR_PSIZE_Pos);
+    //* 设置编程模式为字编程（32位）
+    FLASH_CR &= ~FLASH_CR_PSIZE_Msk;  //* 清除编程大小位
+    FLASH_CR |= (FLASH_PROGRAM_SIZE_WORD << FLASH_CR_PSIZE_Pos);  //* 设置为字编程
 
-    //* Enable programming
-    FLASH_CR |= FLASH_CR_PG;
+    //* 启用编程
+    FLASH_CR |= FLASH_CR_PG;  //* 设置编程位
     CRITICAL_DISABLE();
 
-    //* Write data word by word
+    //* 逐字写入数据
     for (i = 0; i < word_count; i++)
     {
-        p_dest[i] = p_src[i];
+        p_dest[i] = p_src[i];  //* 直接赋值写入（会触发Flash编程）
 
-        //* Wait for programming to complete
+        //* 等待编程完成
         ret = flash_wait_ready(p_flash);
         if (INFLASH_OK != ret)
         {
@@ -346,8 +409,8 @@ static in_flash_status_t flash_write(inter_flash_driver_t* p_flash,
     }
 
     CRITICAL_ENABLE();
-    //* Disable programming
-    FLASH_CR &= ~FLASH_CR_PG;
+    //* 禁用编程
+    FLASH_CR &= ~FLASH_CR_PG;  //* 清除编程位
     CRITICAL_DISABLE();
 
     DEBUG_LOG("flash write success");
@@ -362,31 +425,35 @@ NULL_ERROR:
 }
 
 /**
- * @brief Read data from Flash
- * @param p_flash Pointer to flash driver structure
- * @param address Source address
- * @param p_data Pointer to data buffer
- * @param len Length of data in bytes
- * @return in_flash_status_t
+ * @brief 从Flash读取数据
+ * @param p_flash Flash驱动结构体指针
+ * @param address 源地址
+ * @param p_data 数据缓冲区指针
+ * @param len 数据长度（字节）
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 读取成功
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note Flash可以直接像普通内存一样读取，无需特殊操作
  */
 static in_flash_status_t flash_read(inter_flash_driver_t* p_flash,
                                     uint32_t address,
                                     uint8_t* p_data,
                                     uint32_t len)
 {
-    uint8_t* p_src = (uint8_t*)address;
+    uint8_t* p_src = (uint8_t*)address;  //* 源地址（字节指针）
     uint32_t i;
 
     NULL_CHECK(p_flash);
     NULL_CHECK(p_data);
 
+    //* 检查数据长度
     if (0 == len)
     {
         ERROR_LOG("input len is 0");
         return INFLASH_ERRORPARAMETER;
     }
 
-    //* Check if address is in Flash memory range
+    //* 检查地址是否在Flash存储范围内
     if (address < FLASH_BASE_ADDR || address > (FLASH_BASE_ADDR + 512 * 1024))
     {
         ERROR_LOG("invalid flash address: 0x%08X", address);
@@ -395,10 +462,10 @@ static in_flash_status_t flash_read(inter_flash_driver_t* p_flash,
 
     DEBUG_LOG("flash read from 0x%08X, len %d bytes", address, len);
 
-    //* Direct memory access - Flash can be read like normal memory
+    //* 直接内存访问 - Flash可以像普通内存一样读取
     for (i = 0; i < len; i++)
     {
-        p_data[i] = p_src[i];
+        p_data[i] = p_src[i];  //* 逐字节复制数据
     }
 
     DEBUG_LOG("flash read success");
@@ -409,10 +476,15 @@ NULL_ERROR:
 }
 
 /**
- * @brief Enable write protection for a sector
- * @param p_flash Pointer to flash driver structure
- * @param sector Sector number to protect
- * @return in_flash_status_t
+ * @brief 启用指定扇区的写保护
+ * @param p_flash Flash驱动结构体指针
+ * @param sector 要保护的扇区号（0-7）
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 写保护启用成功
+ * @retval INFLASH_ERROR 写保护启用失败
+ * @retval INFLASH_ERRORTIMEOUT 操作超时
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 写保护启用后，该扇区将无法被擦除或编程，除非重新加载选项字节
  */
 static in_flash_status_t flash_enable_write_protection(inter_flash_driver_t* p_flash,
                                                          flash_sector_t sector)
@@ -422,6 +494,7 @@ static in_flash_status_t flash_enable_write_protection(inter_flash_driver_t* p_f
 
     NULL_CHECK(p_flash);
 
+    //* 检查扇区号是否有效
     if (sector > FLASH_SECTOR_7)
     {
         ERROR_LOG("invalid sector number: %d", sector);
@@ -430,32 +503,32 @@ static in_flash_status_t flash_enable_write_protection(inter_flash_driver_t* p_f
 
     DEBUG_LOG("enable write protection for sector %d", sector);
 
-    //* Wait for Flash to be ready
+    //* 等待Flash准备就绪
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Unlock option bytes
+    //* 解锁选项字节
     FLASH_OPTCR &= ~FLASH_OPTCR_OPTLOCK;
 
-    //* Wait for option unlock
+    //* 等待选项解锁完成
     while (FLASH_OPTCR & FLASH_OPTCR_OPTLOCK)
     {
-        asm("nop");
+        asm("nop");  //* 等待OPTLOCK位清零
     }
 
-    //* Clear nWRP bit for the sector (enable write protection)
+    //* 清除该扇区的nWRP位（启用写保护）
     optcr_value = FLASH_OPTCR;
-    optcr_value &= ~(1UL << (FLASH_OPTCR_nWRP_Pos + sector));
+    optcr_value &= ~(1UL << (FLASH_OPTCR_nWRP_Pos + sector));  //* 清除对应的写保护位
 
-    //* Write new option configuration
+    //* 写入新的选项配置
     FLASH_OPTCR = optcr_value;
 
-    //* Start option programming
-    FLASH_OPTCR |= FLASH_OPTCR_OPTSTRT;
+    //* 启动选项编程
+    FLASH_OPTCR |= FLASH_OPTCR_OPTSTRT;  //* 设置选项启动位
     CRITICAL_DISABLE();
 
-    //* Wait for operation to complete
+    //* 等待操作完成
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
@@ -472,10 +545,15 @@ NULL_ERROR:
 }
 
 /**
- * @brief Disable write protection for a sector
- * @param p_flash Pointer to flash driver structure
- * @param sector Sector number to unprotect
- * @return in_flash_status_t
+ * @brief 禁用指定扇区的写保护
+ * @param p_flash Flash驱动结构体指针
+ * @param sector 要取消保护的扇区号（0-7）
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 写保护禁用成功
+ * @retval INFLASH_ERROR 写保护禁用失败
+ * @retval INFLASH_ERRORTIMEOUT 操作超时
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 写保护禁用后，该扇区可以正常进行擦除和编程操作
  */
 static in_flash_status_t flash_disable_write_protection(inter_flash_driver_t* p_flash,
                                                            flash_sector_t sector)
@@ -485,6 +563,7 @@ static in_flash_status_t flash_disable_write_protection(inter_flash_driver_t* p_
 
     NULL_CHECK(p_flash);
 
+    //* 检查扇区号是否有效
     if (sector > FLASH_SECTOR_7)
     {
         ERROR_LOG("invalid sector number: %d", sector);
@@ -493,32 +572,32 @@ static in_flash_status_t flash_disable_write_protection(inter_flash_driver_t* p_
 
     DEBUG_LOG("disable write protection for sector %d", sector);
 
-    //* Wait for Flash to be ready
+    //* 等待Flash准备就绪
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Unlock option bytes
+    //* 解锁选项字节
     FLASH_OPTCR &= ~FLASH_OPTCR_OPTLOCK;
 
-    //* Wait for option unlock
+    //* 等待选项解锁完成
     while (FLASH_OPTCR & FLASH_OPTCR_OPTLOCK)
     {
-        asm("nop");
+        asm("nop");  //* 等待OPTLOCK位清零
     }
 
-    //* Set nWRP bit for the sector (disable write protection)
+    //* 设置该扇区的nWRP位（禁用写保护）
     optcr_value = FLASH_OPTCR;
-    optcr_value |= (1UL << (FLASH_OPTCR_nWRP_Pos + sector));
+    optcr_value |= (1UL << (FLASH_OPTCR_nWRP_Pos + sector));  //* 设置对应的写保护位
 
-    //* Write new option configuration
+    //* 写入新的选项配置
     FLASH_OPTCR = optcr_value;
 
-    //* Start option programming
-    FLASH_OPTCR |= FLASH_OPTCR_OPTSTRT;
+    //* 启动选项编程
+    FLASH_OPTCR |= FLASH_OPTCR_OPTSTRT;  //* 设置选项启动位
     CRITICAL_DISABLE();
 
-    //* Wait for operation to complete
+    //* 等待操作完成
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
@@ -535,9 +614,16 @@ NULL_ERROR:
 }
 
 /**
- * @brief Initialize Flash driver (configure latency and prefetch)
- * @param p_flash Pointer to flash driver structure
- * @return in_flash_status_t
+ * @brief 初始化Flash驱动（配置延迟和预取）
+ * @param p_flash Flash驱动结构体指针
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 初始化成功
+ * @retval INFLASH_ERROR 初始化失败
+ * @retval INFLASH_ERRORPARAMETER 参数错误
+ * @note 
+ *   - 配置Flash延迟以匹配系统时钟频率（100MHz需要5个等待周期）
+ *   - 启用预取和缓存以提高性能
+ *   - 必须在增加系统时钟之前配置Flash延迟
  */
 static in_flash_status_t flash_init(inter_flash_driver_t* p_flash)
 {
@@ -547,23 +633,23 @@ static in_flash_status_t flash_init(inter_flash_driver_t* p_flash)
 
     DEBUG_LOG("flash init start");
 
-    //* Wait for Flash to be ready
+    //* 等待Flash准备就绪
     ret = flash_wait_ready(p_flash);
     RETURN_CHECK(ret);
 
     CRITICAL_ENABLE();
-    //* Configure Flash latency for 100 MHz (5 wait states)
-    FLASH_ACR &= ~FLASH_ACR_LATENCY_Msk;
-    FLASH_ACR |= (5UL << FLASH_ACR_LATENCY_Pos);
+    //* 配置Flash延迟为5个等待周期（适用于100MHz系统时钟）
+    FLASH_ACR &= ~FLASH_ACR_LATENCY_Msk;  //* 清除延迟位
+    FLASH_ACR |= (5UL << FLASH_ACR_LATENCY_Pos);  //* 设置为5个等待周期
 
-    //* Enable prefetch
-    FLASH_ACR |= FLASH_ACR_PRFTEN;
+    //* 启用预取功能
+    FLASH_ACR |= FLASH_ACR_PRFTEN;  //* 设置预取使能位
 
-    //* Enable instruction cache
-    FLASH_ACR |= FLASH_ACR_ICEN;
+    //* 启用指令缓存
+    FLASH_ACR |= FLASH_ACR_ICEN;  //* 设置指令缓存使能位
 
-    //* Enable data cache
-    FLASH_ACR |= FLASH_ACR_DCEN;
+    //* 启用数据缓存
+    FLASH_ACR |= FLASH_ACR_DCEN;  //* 设置数据缓存使能位
     CRITICAL_DISABLE();
 
     DEBUG_LOG("flash init success");
@@ -579,11 +665,24 @@ NULL_ERROR:
 }
 
 /**
- * @brief Instantiate Flash driver
- * @param p_flash Pointer to flash driver structure
- * @param p_os_yield Pointer to OS yield interface
- * @param p_critical Pointer to critical section interface
- * @return in_flash_status_t
+ * @brief 实例化Flash驱动程序
+ * @param p_flash Flash驱动结构体指针
+ * @param p_os_yield OS让步接口指针（用于延时）
+ * @param p_critical 临界区接口指针（用于中断保护）
+ * @return in_flash_status_t 操作状态码
+ * @retval INFLASH_OK 实例化成功
+ * @retval INFLASH_ERROR 实例化失败
+ * @note 
+ *   - 初始化驱动结构体并分配函数指针
+ *   - 验证所有接口指针的有效性
+ *   - 自动调用flash_init完成Flash硬件初始化
+ * @details 使用示例：
+ *   @code
+ *   inter_flash_driver_t flash_driver;
+ *   os_yield_t os_yield = { .delay_ms = HAL_Delay };
+ *   critical_interface_t critical = { .critical_enable = __disable_irq, .critical_disable = __enable_irq };
+ *   flash_inst(&flash_driver, &os_yield, &critical);
+ *   @endcode
  */
 in_flash_status_t flash_inst(inter_flash_driver_t* p_flash,
                              os_yield_t* p_os_yield,
@@ -593,29 +692,30 @@ in_flash_status_t flash_inst(inter_flash_driver_t* p_flash,
 
     DEBUG_LOG("=============flash inst start==========");
 
+    //* 参数有效性检查
     NULL_CHECK(p_flash);
     NULL_CHECK(p_os_yield);
-    NULL_CHECK(p_os_yield->delay_ms);
+    NULL_CHECK(p_os_yield->delay_ms);  //* 检查延时函数指针
     NULL_CHECK(p_critical);
-    NULL_CHECK(p_critical->critical_enable);
-    NULL_CHECK(p_critical->critical_disable);
+    NULL_CHECK(p_critical->critical_enable);   //* 检查临界区进入函数指针
+    NULL_CHECK(p_critical->critical_disable);  //* 检查临界区退出函数指针
 
-    //* Initialize driver structure
-    p_flash->p_os_yield = p_os_yield;
-    p_flash->p_critical = p_critical;
+    //* 初始化驱动结构体 - 保存接口指针
+    p_flash->p_os_yield = p_os_yield;      //* 保存OS接口
+    p_flash->p_critical = p_critical;      //* 保存临界区接口
 
-    //* Assign function pointers
-    p_flash->pf_flash_init = flash_init;
-    p_flash->pf_flash_unlock = flash_unlock;
-    p_flash->pf_flash_lock = flash_lock;
-    p_flash->pf_flash_erase_sector = flash_erase_sector;
-    p_flash->pf_flash_mass_erase = flash_mass_erase;
-    p_flash->pf_flash_write = flash_write;
-    p_flash->pf_flash_read = flash_read;
-    p_flash->pf_flash_enable_write_protection = flash_enable_write_protection;
-    p_flash->pf_flash_disable_write_protection = flash_disable_write_protection;
+    //* 分配函数指针 - 绑定所有Flash操作API
+    p_flash->pf_flash_init = flash_init;                                    //* 初始化函数
+    p_flash->pf_flash_unlock = flash_unlock;                                //* 解锁函数
+    p_flash->pf_flash_lock = flash_lock;                                    //* 锁定函数
+    p_flash->pf_flash_erase_sector = flash_erase_sector;                    //* 扇区擦除函数
+    p_flash->pf_flash_mass_erase = flash_mass_erase;                        //* 批量擦除函数
+    p_flash->pf_flash_write = flash_write;                                  //* 写入函数
+    p_flash->pf_flash_read = flash_read;                                    //* 读取函数
+    p_flash->pf_flash_enable_write_protection = flash_enable_write_protection;    //* 启用写保护函数
+    p_flash->pf_flash_disable_write_protection = flash_disable_write_protection;  //* 禁用写保护函数
 
-    //* Initialize Flash
+    //* 初始化Flash硬件（配置延迟和缓存）
     ret = flash_init(p_flash);
     if (INFLASH_OK != ret)
     {

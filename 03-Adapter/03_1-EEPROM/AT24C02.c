@@ -26,7 +26,7 @@ iic_bus_t iic_bus = {
 
 void *iic_handle = &iic_bus;
 
-static eeprom_status_t iic_init(void *p_iic_handle)
+static in_flash_status_t iic_init(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     iic_bus_t* pIICbus = p_iic_handle;
@@ -34,7 +34,7 @@ static eeprom_status_t iic_init(void *p_iic_handle)
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_deinit(void *p_iic_handle)
+static in_flash_status_t iic_deinit(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     iic_bus_t* pIICbus = p_iic_handle;
@@ -43,21 +43,21 @@ static eeprom_status_t iic_deinit(void *p_iic_handle)
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_start(void *p_iic_handle)
+static in_flash_status_t iic_start(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     IICStart(p_iic_handle);
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_send_byte(void *p_iic_handle, uint8_t data)
+static in_flash_status_t iic_send_byte(void *p_iic_handle, uint8_t data)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     IICSendByte(p_iic_handle,data);
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_wait_ack(void *p_iic_handle)
+static in_flash_status_t iic_wait_ack(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     uint8_t is_no_ack = IICWaitAck(p_iic_handle);
@@ -65,7 +65,7 @@ static eeprom_status_t iic_wait_ack(void *p_iic_handle)
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_read_byte(void *p_iic_handle, uint8_t *p_data)
+static in_flash_status_t iic_read_byte(void *p_iic_handle, uint8_t *p_data)
 {
     if (NULL == p_iic_handle ||
         NULL == p_data         )return EEPROM_ERRORPARAMETER;
@@ -73,21 +73,21 @@ static eeprom_status_t iic_read_byte(void *p_iic_handle, uint8_t *p_data)
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_send_ack(void *p_iic_handle)
+static in_flash_status_t iic_send_ack(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     IICSendAck(p_iic_handle);
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_no_ack(void *p_iic_handle)
+static in_flash_status_t iic_no_ack(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     IICSendNotAck(p_iic_handle);
     return EEPROM_OK;
 }
 
-static eeprom_status_t iic_stop(void *p_iic_handle)
+static in_flash_status_t iic_stop(void *p_iic_handle)
 {
     if (NULL == p_iic_handle)return EEPROM_ERRORPARAMETER;
     IICStop(p_iic_handle);
@@ -129,7 +129,7 @@ bsp_eeprom_driver_t* EEPROM_Handle = &bsp_eeprom_driver;
 
 uint8_t EEPROM_Init(void)
 {
-    eeprom_status_t ret = eeprom_inst(&bsp_eeprom_driver,
+    in_flash_status_t ret = eeprom_inst(&bsp_eeprom_driver,
                                       EEPROM_7BIT_ADDR,
                                       &os_yield,
                                       &eeprom_software_iic_driver);

@@ -1,135 +1,133 @@
 //
 // Created by capting on 2025/12/26.
+// Boot Flash Driver for STM32F411CEU6
+// Using register-level operations (not HAL)
 //
 
-#ifndef BOOTLOADER_DEMO_BOOT_FLASH_H
-#define BOOTLOADER_DEMO_BOOT_FLASH_H
+#ifndef __BOOT_FLASH_H
+#define __BOOT_FLASH_H
 
-#include "stm32f4xx_hal_flash.h"
-#include "stm32f4xx_hal_flash_ex.h"
+//******************************** Includes *********************************//
 #include <stdint.h>
-#include <stdbool.h>
+//******************************** Includes *********************************//
+//---------------------------------------------------------------------------//
+//****************************** define enum ********************************//
+typedef enum
+{
+    INFLASH_OK             = 0,          //*操作执行成功
+    INFLASH_ERROR          = 1,          //*无匹配场景的运行时错误
+    INFLASH_ERRORTIMEOUT   = 2,          //*操作超时失败
+    INFLASH_ERRORRESOURCE  = 3,          //*资源不可用
+    INFLASH_ERRORPARAMETER = 4,          //*参数错误
+    INFLASH_ERRORNOMEMORY  = 5,          //*内存不足
+    INFLASH_ERRORISR       = 6,          //*不允许在ISR（中断服务程序）上下文使用
+    INFLASH_BUSY           = 7,          //*Flash忙
+    INFLASH_ERRORWRITE     = 8,          //*写操作错误
+    INFLASH_ERRORERASE     = 9,          //*擦除操作错误
+    INFLASH_RESERVED       = 0x7FFFFFFF  //*保留（预留）
+} in_flash_status_t;
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+typedef enum
+{
+    FLASH_SECTOR_0 = 0,  //* 16 KB  0x0800 0000 - 0x0800 3FFF
+    FLASH_SECTOR_1 = 1,  //* 16 KB  0x0800 4000 - 0x0800 7FFF
+    FLASH_SECTOR_2 = 2,  //* 16 KB  0x0800 8000 - 0x0800 BFFF
+    FLASH_SECTOR_3 = 3,  //* 16 KB  0x0800 C000 - 0x0800 FFFF
+    FLASH_SECTOR_4 = 4,  //* 64 KB  0x0801 0000 - 0x0801 FFFF
+    FLASH_SECTOR_5 = 5,  //* 128 KB 0x0802 0000 - 0x0803 FFFF
+    FLASH_SECTOR_6 = 6,  //* 128 KB 0x0804 0000 - 0x0805 FFFF
+    FLASH_SECTOR_7 = 7,  //* 128 KB 0x0806 0000 - 0x0807 FFFF
+} flash_sector_t;
 
-/* 使用HAL库已有的定义 */
-/* FLASH_TYPEPROGRAM_BYTE, FLASH_TYPEPROGRAM_HALFWORD, FLASH_TYPEPROGRAM_WORD, FLASH_TYPEPROGRAM_DOUBLEWORD 已在HAL库中定义 */
-/* FLASH_SECTOR_0 到 FLASH_SECTOR_7 已在HAL库中定义 */
+typedef enum
+{
+    FLASH_PROGRAM_SIZE_BYTE = 0,    //* x8 programming
+    FLASH_PROGRAM_SIZE_HALFWORD = 1,//* x16 programming
+    FLASH_PROGRAM_SIZE_WORD = 2,    //* x32 programming
+    FLASH_PROGRAM_SIZE_DOUBLEWORD = 3 //* x64 programming
+} flash_program_size_t;
+//****************************** define enum ********************************//
+//---------------------------------------------------------------------------//
+//******************************** macro ************************************//
+//* Flash base addresses
+#define FLASH_BASE_ADDR            0x08000000UL
 
-/* Boot Flash 错误码定义 */
-typedef enum {
-    BOOT_FLASH_OK = 0,
-    BOOT_FLASH_ERROR_UNLOCK,
-    BOOT_FLASH_ERROR_LOCK,
-    BOOT_FLASH_ERROR_ERASE,
-    BOOT_FLASH_ERROR_PROGRAM,
-    BOOT_FLASH_ERROR_READ,
-    BOOT_FLASH_ERROR_ADDRESS,
-    BOOT_FLASH_ERROR_BUSY,
-    BOOT_FLASH_ERROR_TIMEOUT,
-    BOOT_FLASH_ERROR_WRITE_PROTECT,
-    BOOT_FLASH_ERROR_READ_PROTECT,
-    BOOT_FLASH_ERROR_OPTION_BYTE
-} BOOT_FLASH_StatusTypeDef;
+//* Flash sector sizes
+#define FLASH_SECTOR_SIZE_16K      (16 * 1024)
+#define FLASH_SECTOR_SIZE_64K      (64 * 1024)
+#define FLASH_SECTOR_SIZE_128K     (128 * 1024)
 
-/* Boot Flash 配置结构体 */
-typedef struct {
-    uint32_t latency;          /* 等待状态数 (0-7 for STM32F411) */
-    uint8_t prefetch_enable;   /* 预取使能 */
-    uint8_t icache_enable;     /* 指令缓存使能 */
-    uint8_t dcache_enable;     /* 数据缓存使能 */
-} BOOT_FLASH_ConfigTypeDef;
+//* Flash unlock keys
+#define FLASH_KEY1                 0x45670123UL
+#define FLASH_KEY2                 0xCDEF89ABUL
 
-/* 扇区信息结构体 */
-typedef struct {
-    uint32_t sector;           /* 扇区号 (FLASH_SECTOR_0 到 FLASH_SECTOR_7) */
-    uint32_t start_address;    /* 起始地址 */
-    uint32_t size;             /* 扇区大小 (字节) */
-} BOOT_FLASH_SectorInfoTypeDef;
+//* Flash operation timeout
+#define FLASH_TIMEOUT_VALUE        50000UL  //* 50ms in loops
 
-/* 常量定义 */
-#define BOOT_FLASH_BASE_ADDRESS         0x08000000U
-#define BOOT_FLASH_TOTAL_SIZE           0x00080000U  /* 512KB */
-#define BOOT_FLASH_DEFAULT_TIMEOUT      50000U       /* 默认超时值 */
+//* Flash addresses for sectors
+#define FLASH_SECTOR_0_ADDR        0x08000000UL
+#define FLASH_SECTOR_1_ADDR        0x08004000UL
+#define FLASH_SECTOR_2_ADDR        0x08008000UL
+#define FLASH_SECTOR_3_ADDR        0x0800C000UL
+#define FLASH_SECTOR_4_ADDR        0x08010000UL
+#define FLASH_SECTOR_5_ADDR        0x08020000UL
+#define FLASH_SECTOR_6_ADDR        0x08040000UL
+#define FLASH_SECTOR_7_ADDR        0x08060000UL
+//******************************** macro ************************************//
+//---------------------------------------------------------------------------//
+//******************************* struct ************************************//
 
-/* STM32F411CEU6 扇区大小定义 (字节) */
-#define BOOT_FLASH_SECTOR_0_SIZE        (16 * 1024)   /* 16KB */
-#define BOOT_FLASH_SECTOR_1_SIZE        (16 * 1024)   /* 16KB */
-#define BOOT_FLASH_SECTOR_2_SIZE        (16 * 1024)   /* 16KB */
-#define BOOT_FLASH_SECTOR_3_SIZE        (16 * 1024)   /* 16KB */
-#define BOOT_FLASH_SECTOR_4_SIZE        (64 * 1024)   /* 64KB */
-#define BOOT_FLASH_SECTOR_5_SIZE        (128 * 1024)  /* 128KB */
-#define BOOT_FLASH_SECTOR_6_SIZE        (128 * 1024)  /* 128KB */
-#define BOOT_FLASH_SECTOR_7_SIZE        (128 * 1024)  /* 128KB */
+typedef struct
+{
+    void (*delay_ms)(uint32_t ms);
+} os_yield_t;
 
-/* 函数声明 */
+typedef struct
+{
+    void (*critical_enable)(void);
+    void (*critical_disable)(void);
+} critical_interface_t;
 
-/* 初始化配置函数 */
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_Init(const BOOT_FLASH_ConfigTypeDef *config);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_DeInit(void);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_EnableCache(uint8_t icache_enable, uint8_t dcache_enable);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_DisableCache(void);
+typedef struct inter_flash_driver inter_flash_driver_t;
 
-/* 解锁/锁定函数 */
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_Unlock(void);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_Lock(void);
-uint8_t BOOT_FLASH_IsLocked(void);
+typedef struct inter_flash_driver
+{
+    //* OS interface for delay
+    os_yield_t* p_os_yield;
+    //* Critical section interface
+    critical_interface_t* p_critical;
 
-/* 扇区操作函数 */
-uint32_t BOOT_FLASH_GetSectorAddress(uint32_t sector);
-uint32_t BOOT_FLASH_GetSectorSize(uint32_t sector);
-uint32_t BOOT_FLASH_GetSectorFromAddress(uint32_t address);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_GetSectorInfo(uint32_t sector, BOOT_FLASH_SectorInfoTypeDef *info);
+    //* Core API functions
+    in_flash_status_t (*pf_flash_init)(inter_flash_driver_t* p_flash);
+    in_flash_status_t (*pf_flash_unlock)(inter_flash_driver_t* p_flash);
+    in_flash_status_t (*pf_flash_lock)(inter_flash_driver_t* p_flash);
+    in_flash_status_t (*pf_flash_erase_sector)(inter_flash_driver_t* p_flash,
+                                                 flash_sector_t sector);
+    in_flash_status_t (*pf_flash_mass_erase)(inter_flash_driver_t* p_flash);
+    in_flash_status_t (*pf_flash_write)(inter_flash_driver_t* p_flash,
+                                         uint32_t address,
+                                         uint8_t* p_data,
+                                         uint32_t len);
+    in_flash_status_t (*pf_flash_read)(inter_flash_driver_t* p_flash,
+                                        uint32_t address,
+                                        uint8_t* p_data,
+                                        uint32_t len);
+    in_flash_status_t (*pf_flash_enable_write_protection)(inter_flash_driver_t* p_flash,
+                                                           flash_sector_t sector);
+    in_flash_status_t (*pf_flash_disable_write_protection)(inter_flash_driver_t* p_flash,
+                                                             flash_sector_t sector);
 
-/* 擦除操作函数 */
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_EraseSector(uint32_t sector);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_EraseSectors(uint32_t start_sector, uint32_t end_sector);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_EraseAll(void);
+} inter_flash_driver_t;
 
-/* 编程操作函数 */
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_ProgramByte(uint32_t address, uint8_t data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_ProgramHalfWord(uint32_t address, uint16_t data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_ProgramWord(uint32_t address, uint32_t data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_ProgramDoubleWord(uint32_t address, uint64_t data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_ProgramBuffer(uint32_t address, const uint8_t *data, uint32_t size, uint32_t type);
+/**
+ * @brief Instantiate Flash driver
+ * @param p_flash Pointer to flash driver structure
+ * @param p_os_yield Pointer to OS yield interface (delay function)
+ * @param p_critical Pointer to critical section interface
+ * @return in_flash_status_t
+ */
+in_flash_status_t flash_inst(inter_flash_driver_t* p_flash,
+                             os_yield_t* p_os_yield,
+                             critical_interface_t* p_critical);
 
-/* 读取操作函数 */
-uint8_t BOOT_FLASH_ReadByte(uint32_t address);
-uint16_t BOOT_FLASH_ReadHalfWord(uint32_t address);
-uint32_t BOOT_FLASH_ReadWord(uint32_t address);
-uint64_t BOOT_FLASH_ReadDoubleWord(uint32_t address);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_ReadBuffer(uint32_t address, uint8_t *buffer, uint32_t size);
-
-/* 验证操作函数 */
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_VerifyByte(uint32_t address, uint8_t expected_data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_VerifyHalfWord(uint32_t address, uint16_t expected_data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_VerifyWord(uint32_t address, uint32_t expected_data);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_VerifyBuffer(uint32_t address, const uint8_t *expected_data, uint32_t size);
-
-/* 选项字节操作函数 */
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_OB_Unlock(void);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_OB_Lock(void);
-uint8_t BOOT_FLASH_OB_IsLocked(void);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_OB_WriteProtectionConfig(uint32_t sectors_mask);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_OB_ReadProtectionConfig(uint8_t level);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_OB_GetWriteProtectionStatus(uint32_t *sectors_mask);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_OB_GetReadProtectionStatus(uint8_t *level);
-
-/* 状态检查函数 */
-uint8_t BOOT_FLASH_IsBusy(void);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_WaitForReady(uint32_t timeout);
-void BOOT_FLASH_ClearErrorFlags(void);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_GetStatus(void);
-
-/* 工具函数 */
-uint8_t BOOT_FLASH_IsAddressValid(uint32_t address);
-uint8_t BOOT_FLASH_IsAddressAligned(uint32_t address, uint32_t type);
-BOOT_FLASH_StatusTypeDef BOOT_FLASH_CheckAddressRange(uint32_t start_address, uint32_t size);
-
-#ifdef __cplusplus
-}
-#endif
-
-#endif /* BOOTLOADER_DEMO_BOOT_FLASH_H */
+#endif //__BOOT_FLASH_H

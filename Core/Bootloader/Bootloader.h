@@ -1,7 +1,3 @@
-//
-// Created by capting on 2025/12/8.
-//
-
 #ifndef BOOTLODER_DEMO_BOOTLODER_H
 #define BOOTLODER_DEMO_BOOTLODER_H
 

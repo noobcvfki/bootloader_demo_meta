@@ -5,10 +5,12 @@
 #include "Flash.h"
 
 #include "DWT_delay.h"
+#include "W24Q64xxx_reg.h"
 #include "elog.h"
 #include "spi.h"
 #include "W24Q64xxx_driver.h"
 #include "stm32f4xx_ll_gpio.h"
+#include <stdint.h>
 
 #ifdef LOG_TAG
     #undef LOG_TAG

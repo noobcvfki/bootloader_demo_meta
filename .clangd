@@ -2,13 +2,6 @@ CompileFlags:
   Add:
     - '-ferror-limit=0'
     - '-Wno-implicit-int'
-    - '--target=arm-none-eabi'
-    - '-std=gnu11'
-    - '-D__RAM_FUNC='
-    - '-D__attribute__(x)='
-    - '-mcpu=cortex-m4'
-    - '-mfpu=fpv4-sp-d16'
-    - '-mfloat-abi=hard'
   CompilationDatabase: build/Debug
 Diagnostics:
   Suppress:
@@ -16,6 +9,3 @@ Diagnostics:
     - unknown_typename
     - unknown_typename_suggest
     - typename_requires_specqual
-    - Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_def.h
-    - Drivers\STM32F4xx_HAL_Driver\Inc\stm32f4xx_hal_flash_ramfunc.h
-  UnusedIncludes: None

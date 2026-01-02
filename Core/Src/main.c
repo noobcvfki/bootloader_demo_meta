@@ -119,15 +119,30 @@ int main(void)
         log_e("Flash initialization failed! Error code: %d", flash_ret);
         Error_Handler();
     }
+
+    //2.擦除flash32K
     log_i("Flash initialization SUCCESS");
     flash_status_t ret =W25Qx_Erase_32KBlock(W24Q64xx_Handle, FLASH_32K_ADDRESS_NUM(0));
     if (ret != FLASH_OK) {
         log_i("flash erase is ng");
     }
+
+    //3.接收信息 
+    int32_t received_size = 0;
+    do {
+        received_size = Ymodem_Receive(32*1024);
+        log_i("receiver is %d",received_size);
+    }while (! (received_size > 0));
+
+    //4.验证信息
+    //xxx
     
-    
-    int32_t received_size = Ymodem_Receive(32*1024);
-    log_i("receiver is %d",received_size);
+    //5.擦除内部flash
+
+    //6.写入内部flash
+
+    //7.跳入App
+
     /* USER CODE END 2 */
 
     /* Infinite loop */

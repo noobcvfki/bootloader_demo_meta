@@ -14,14 +14,8 @@
     #define LOG_TAG "eeprom_driver"
 #endif
 
-#ifdef DEBUG
-#undef DEBUG
-#define DEBUG
-#else
-#define DEBUG
-#endif
+#define DEBUG 1
 
-// #undef DEBUG
 
 #ifdef DEBUG
     #define DEBUG_LOG(x,...)   log_d(x,##__VA_ARGS__)

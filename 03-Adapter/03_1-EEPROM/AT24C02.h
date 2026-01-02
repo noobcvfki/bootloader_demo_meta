@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #include "at24c02_driver.h"
+
 uint8_t EEPROM_Init(void);
 extern bsp_eeprom_driver_t* EEPROM_Handle;
 

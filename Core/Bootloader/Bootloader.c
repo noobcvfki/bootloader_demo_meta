@@ -2,26 +2,66 @@
 // Created by capting on 2025/12/8.
 //
 
+#include "Bootloader.h"
 #include "AT24C02.h"
 #include "cmsis_gcc.h"
 #include "stm32f4xx.h"
 #include "core_cm4.h"
+#include <stdint.h>
+
+#define EEPROM_WRITE_BOOTFLAG(__ADDRESS__,__PTROFDATA__,__LEN__)             \
+do                                                                           \
+{                                                                            \
+    EEPROM_Handle->pf_eeprom_write                                           \
+        (EEPROM_Handle,__ADDRESS__,__PTROFDATA__,__LEN__);                   \
+}while(0)
 
 
-uint8_t write_eeprom(void)
+#define EEPROM_READ_BOOTFLAG(__ADDRESS__,__PTROFDATA__,__LEN__)             \
+do                                                                           \
+{                                                                            \
+    EEPROM_Handle->pf_eeprom_read                                            \
+        (EEPROM_Handle,__ADDRESS__,__PTROFDATA__,__LEN__);                   \
+}while(0)
+
+uint8_t EEPROM_wirte_BootFlag(void)
 {
-    uint8_t deadbeef[] = {0xde,0xad,0xbe,0xef};
-    EEPROM_Handle->pf_eeprom_write
-                                 (EEPROM_Handle,0xAC,deadbeef,sizeof(deadbeef));
-    uint8_t readdata[4] = {0,0,0,0};
-    EEPROM_Handle->pf_eeprom_read(EEPROM_Handle,0xAC,readdata,sizeof(readdata));
-    if (readdata[0] == 0xde &&
-        readdata[1] == 0xad &&
-        readdata[2] == 0xbe &&
-        readdata[3] == 0xef)return 0;
-
-    return 1;
+    uint8_t deadbeef = BOOT_KEY;
+    EEPROM_WRITE_BOOTFLAG(BOOT_FLAG_ADD, &deadbeef, sizeof(deadbeef));
+    uint8_t readdata = 0;
+    EEPROM_READ_BOOTFLAG(BOOT_FLAG_ADD, &readdata, sizeof(readdata));
+    if (readdata != BOOT_KEY) 
+    {
+        return 1;
+    }
+    return 0;
 }
+
+uint8_t EEPROM_read_BootFlag(void)
+{
+    uint8_t read_data = 0;
+    EEPROM_READ_BOOTFLAG(BOOT_FLAG_ADD, &read_data, sizeof(read_data));
+    if (read_data != BOOT_KEY) {
+        return 1;
+    }
+    return 0;
+}
+
+
+uint8_t EEPROM_clear_BootFlag(void)
+{
+
+    uint8_t senddata = 0x00;
+    EEPROM_WRITE_BOOTFLAG(BOOT_FLAG_ADD, &senddata, sizeof(senddata));
+    uint8_t readdata = 0;
+    EEPROM_READ_BOOTFLAG(BOOT_FLAG_ADD, &readdata, sizeof(readdata));
+    if (readdata != senddata) 
+    {
+        return 1;
+    }
+    return 0;
+}
+
 
 typedef void (*pFunction)(void);
 

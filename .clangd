@@ -2,6 +2,7 @@ CompileFlags:
   Add:
     - '-ferror-limit=0'
     - '-Wno-implicit-int'
+    - '-D__RAM_FUNC='
   CompilationDatabase: build/Debug
 Diagnostics:
   Suppress:

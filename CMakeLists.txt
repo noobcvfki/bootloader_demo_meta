@@ -55,6 +55,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Core/Bootloader/Bootloader.c
+    Core/Bootloader/inter_flash.c
 )
 
 # Add include paths

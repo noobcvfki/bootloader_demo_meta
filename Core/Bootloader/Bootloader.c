@@ -24,6 +24,13 @@ do                                                                           \
         (EEPROM_Handle,__ADDRESS__,__PTROFDATA__,__LEN__);                   \
 }while(0)
 
+/**
+ * @brief 写入需要升级的标志位
+ *
+ * @param NULL NULL
+ * @return [0]:正常
+ *         [!0]:不正常
+ */
 uint8_t EEPROM_wirte_BootFlag(void)
 {
     uint8_t deadbeef = BOOT_KEY;

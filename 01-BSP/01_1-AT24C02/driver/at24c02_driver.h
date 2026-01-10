@@ -29,7 +29,8 @@ typedef enum
 #define EEPROM_WRITE_ADDR  0xA0
 #define EEPROM_7BIT_ADDR   0x50
 
-#define EEPROM_PAGE_SIZE 8
+#define EEPROM_PAGE_SIZE   8
+#define EEPROM_MAX_ADDR    0xFF   
 //******************************** macro ************************************//
 //---------------------------------------------------------------------------//
 //******************************* struct ************************************//

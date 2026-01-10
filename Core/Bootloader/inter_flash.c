@@ -1,6 +1,6 @@
+#include "stm32f4xx_hal.h"
 #include "inter_flash.h"
 #include "stm32f411xe.h"
-#include "stm32f4xx_hal_def.h"
 #include "stm32f4xx_hal_flash.h"
 #include "stm32f4xx_hal_flash_ex.h"
 #include "stm32f4xx_hal_pwr_ex.h"

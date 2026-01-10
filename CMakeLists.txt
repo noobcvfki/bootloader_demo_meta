@@ -19,6 +19,8 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "Debug")
 endif()
 
+ set(USE_CPP ON)
+
 # Set the project name
 set(CMAKE_PROJECT_NAME Bootloder_demo_meta)
 
@@ -31,6 +33,8 @@ message("Build type: " ${CMAKE_BUILD_TYPE})
 
 # Enable CMake support for ASM and C languages
 enable_language(C ASM)
+
+include(cmake/EnableCpp.cmake)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})

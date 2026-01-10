@@ -17,6 +17,10 @@
       "version": "19.1.2+st.3"
     },
     {
+      "name": "st-arm-clang-hybrid",
+      "version": "19.1.6+st.3"
+    },
+    {
       "name": "adoptium-jre",
       "version": "17.0.16+8.st.1"
     },
@@ -43,14 +47,6 @@
     {
       "name": "jlink-gdbserver",
       "version": "8.80.0+st.1"
-    },
-    {
-      "name": "st-arm-clang",
-      "version": "19.1.6+st.10"
-    },
-    {
-      "name": "st-arm-clang-hybrid",
-      "version": "19.1.6+st.3"
     }
   ]
 }
